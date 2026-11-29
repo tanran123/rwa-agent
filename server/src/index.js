@@ -20,6 +20,10 @@ import {
   saveGroupConstraints, streamGroupWorkflow
 } from "./productGroupWorkflow.js";
 import {
+  closeSession, createOrGetSession, getSession, readSession, readSessionMessages,
+  sessionOwnerMatches, sessionScopeMatches, syncSession
+} from "./productGroupSession.js";
+import {
   archiveTask, computeLcr, computeTask, computeTaskRun, confirmTaskFields, confirmTaskRecognitions,
   deleteDataset, deleteList, deleteTask, demoData,
   exportTaskRunWorkbook, exportWorkbook,
@@ -544,6 +548,58 @@ router.post("/clauses/batch-delete", async (ctx) => {
   ctx.body = await deleteClauses(ctx.request.body || {});
 });
 
+router.post("/product-standard/group-sessions", async (ctx) => {
+  const body = ctx.request.body || {};
+  try {
+    const session = await createOrGetSession({
+      version: String(body.version || ""),
+      family: String(body.family || ""),
+      groupId: String(body.groupId || ""),
+      owner: String(ctx.get("x-rwa-user") || body.owner || "").trim()
+    });
+    ctx.body = session;
+  } catch (err) {
+    ctx.status = err.status || 500;
+    ctx.body = { error: err.message || "创建会话失败" };
+  }
+});
+
+router.get("/product-standard/group-sessions/:sessionId", async (ctx) => {
+  const session = await getSession(ctx.params.sessionId);
+  if (!session) ctx.throw(404, "没有这个会话");
+  ctx.body = session;
+});
+
+router.get("/product-standard/group-sessions/:sessionId/messages", async (ctx) => {
+  const session = await getSession(ctx.params.sessionId);
+  if (!session) ctx.throw(404, "没有这个会话");
+  ctx.body = { sessionId: session.sessionId, cursor: session.cursor, messages: await readSessionMessages(session.sessionId, ctx.query.after) };
+});
+
+router.post("/product-standard/group-sessions/:sessionId/sync", async (ctx) => {
+  const body = ctx.request.body || {};
+  const row = await readSession(ctx.params.sessionId);
+  if (!row) ctx.throw(404, "没有这个会话");
+  if (!sessionScopeMatches(row, { version: body.version || row.rule_version, family: body.family || row.product_family, groupId: body.groupId || row.group_id })) {
+    ctx.throw(409, "会话作用域不一致");
+  }
+  if (!sessionOwnerMatches(row, String(ctx.get("x-rwa-user") || body.owner || "").trim())) {
+    ctx.throw(403, "会话不属于当前账号");
+  }
+  try {
+    ctx.body = await syncSession(row.session_id, body);
+  } catch (err) {
+    ctx.status = err.status || 500;
+    ctx.body = { error: err.message || "同步会话失败" };
+  }
+});
+
+router.post("/product-standard/group-sessions/:sessionId/close", async (ctx) => {
+  const row = await readSession(ctx.params.sessionId);
+  if (!row) ctx.throw(404, "没有这个会话");
+  ctx.body = await closeSession(row.session_id);
+});
+
 router.get("/product-standard/products", async (ctx) => {
   ctx.body = await configProducts(String(ctx.query.version || ""));
 });
@@ -717,6 +773,7 @@ router.get("/product-standard/group-runs/:runId", async (ctx) => {
   if (!row) ctx.throw(404, "没有这个分组智能体运行记录");
   ctx.body = {
     runId: row.run_id,
+    sessionId: row.session_id || "",
     threadId: row.thread_id,
     proposalId: row.proposal_id,
     version: row.rule_version,
@@ -737,6 +794,7 @@ router.get("/product-standard/group-proposals/:proposalId", async (ctx) => {
   if (!row) ctx.throw(404, "没有这个分组建议");
   ctx.body = {
     proposalId: row.proposal_id,
+    sessionId: row.session_id || "",
     runId: row.run_id,
     threadId: row.thread_id,
     groupId: row.group_id,

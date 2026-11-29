@@ -9,7 +9,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["action"]);
 
-const open = ref(props.event.type === "diff");
+const open = ref(false);
 const expandedAll = ref(false);
 const expandedRow = ref("");
 const copied = ref(false);
@@ -47,11 +47,18 @@ const visibleRows = computed(() => (expandedAll.value ? rows.value : rows.value.
 const conflicts = computed(() => props.event.conflicts || []);
 
 const stageLines = computed(() => props.event.lines || []);
+// 运行中只留最近几条；生成完成后整段收缩，需要时再展开。
 const visibleLines = computed(() => {
-  if (open.value || stageLines.value.length <= 6) return stageLines.value;
-  return stageLines.value.slice(-6);
+  if (open.value) return stageLines.value;
+  if (props.event.active) return stageLines.value.slice(-6);
+  return [];
 });
 const hiddenLineCount = computed(() => Math.max(0, stageLines.value.length - visibleLines.value.length));
+const stageFootText = computed(() => {
+  if (open.value) return "收起过程";
+  if (props.event.active) return "显示全部过程（+" + hiddenLineCount.value + "）";
+  return "展开执行详情（" + stageLines.value.length + " 条）";
+});
 
 const stats = computed(() => props.event.stats || []);
 
@@ -169,8 +176,8 @@ function toggleRow(target) {
           <span>{{ line.text }}</span>
         </li>
       </ul>
-      <div v-if="hiddenLineCount || open" class="pec-foot">
-        <button type="button" class="pec-link" @click="open = !open">{{ open ? "收起过程" : "显示全部过程（+" + hiddenLineCount + "）" }}</button>
+      <div v-if="stageLines.length" class="pec-foot">
+        <button type="button" class="pec-link" @click="open = !open">{{ stageFootText }}</button>
       </div>
     </template>
 

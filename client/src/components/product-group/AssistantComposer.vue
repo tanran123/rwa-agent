@@ -26,6 +26,8 @@ function onInput(event) {
 function submit() {
   const text = String(props.modelValue || "").trim();
   if (!text || props.loading || props.readOnly) return;
+  // 先清空输入，避免回车后内容还在、重复发送同一条问题。
+  emit("update:modelValue", "");
   emit("send", text);
   nextTick(resize);
 }

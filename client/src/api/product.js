@@ -183,3 +183,18 @@ export const fetchGroupRun = (runId) => request.get('/product-standard/group-run
 export const fetchGroupProposal = (proposalId) => request.get('/product-standard/group-proposals/' + encodeURIComponent(proposalId))
 export const fetchGroupConstraints = (params = {}) => request.get('/product-standard/group-constraints', { params })
 export const saveGroupConstraints = (body) => request.put('/product-standard/group-constraints', body)
+
+export const ensureProductGroupSession = (body) =>
+  request.post('/product-standard/group-sessions', body)
+
+export const fetchProductGroupSession = (sessionId) =>
+  request.get('/product-standard/group-sessions/' + codeOf(sessionId))
+
+export const syncProductGroupSession = (sessionId, body) =>
+  request.post('/product-standard/group-sessions/' + codeOf(sessionId) + '/sync', body)
+
+export const closeProductGroupSession = (sessionId) =>
+  request.post('/product-standard/group-sessions/' + codeOf(sessionId) + '/close')
+
+export const fetchProductGroupSessionMessages = (sessionId, after = 0) =>
+  request.get('/product-standard/group-sessions/' + codeOf(sessionId) + '/messages', { params: { after } })

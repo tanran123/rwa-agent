@@ -428,3 +428,174 @@
 @media (prefers-reduced-motion: reduce) {
   .pgw-app *, .pgw-app *::before, .pgw-app *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* ===== 分组生成向导 V2：顶栏 + 计划栏 + 工作台 + 助手 ===== */
+.wz-app {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #f6f8f7;
+  color: #111827;
+}
+.drawer.flush .drawer-body { position: relative; }
+.wz-app * { box-sizing: border-box; }
+.wz-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.wz-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fff;
+  overflow: hidden;
+}
+.wz-flash {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 7px 22px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  border-bottom: 1px solid transparent;
+}
+.wz-flash.danger { background: #fff1f2; color: #be123c; border-bottom-color: #fecdd3; }
+.wz-flash.info { background: #edf6f0; color: #0f5132; border-bottom-color: #cbe2d7; }
+.wz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #475569;
+  font-size: 11px;
+  cursor: pointer;
+}
+.wz-btn:hover:not(:disabled) { border-color: #cbe2d7; color: #0f5132; }
+.wz-btn.primary { border-color: #0f5132; background: #0f5132; color: #fff; font-weight: 600; }
+.wz-btn.primary:hover:not(:disabled) { background: #0b3f27; border-color: #0b3f27; color: #fff; }
+.wz-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.wz-assistant-backdrop { display: none; }
+
+.wz-hb {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, .32);
+}
+.wz-history {
+  width: min(420px, 100%);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .24);
+  overflow: hidden;
+}
+.wz-history header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid #eef2f0;
+}
+.wz-history header b { color: #0f172a; font-size: 13px; }
+.wz-history header button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 18px;
+  cursor: pointer;
+}
+.wz-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 18px;
+  border-bottom: 1px solid #f1f5f4;
+}
+.wz-history-row b { color: #334155; font-size: 11.5px; }
+.wz-history-row.current { background: #f4faf7; }
+.wz-history-time { margin-left: 7px; color: #94a3b8; font-size: 10px; }
+.wz-history-tag { padding: 0 6px; border-radius: 4px; background: #edf6f0; color: #0f5132; font-size: 9.5px; line-height: 18px; }
+.wz-history-empty { margin: 0; padding: 16px 18px; color: #94a3b8; font-size: 10.5px; line-height: 1.6; }
+
+@media (max-width: 1180px) {
+  .wz-assistant-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 19;
+    background: rgba(15, 23, 42, .26);
+  }
+}
+@media (max-width: 980px) {
+  .wz-main { min-height: 0; }
+  .wz-flash { padding-left: 14px; padding-right: 14px; }
+}
+
+/* 向导根节点下的通用标签（助手事项与结果） */
+.wz-app .tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+  appearance: none;
+}
+.wz-app .tag.mint { background: #e1f2ea; color: #0f5132; }
+.wz-app .tag.blue { background: #eef4ff; color: #1d4ed8; }
+.wz-app .tag.amber { background: #fffaeb; color: #b54708; }
+.wz-app .tag.violet { background: #f5f3ff; color: #6d28d9; }
+.wz-app .tag.gray { background: #f1f5f9; color: #64748b; }
+.wz-app .tag.rose { background: #ffe4e6; color: #be123c; }
+.wz-app .tag.green { background: #ecfdf3; color: #047857; }
+
+/* Drawer 的全局 .mono 会把字号重置为 inherit；向导内统一收回到紧凑字号。 */
+.wz-app .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wz-app .pgrl-field { font-family: var(--mono); font-size: 11px; }
+.wz-app .pgrl-value { font-family: var(--mono); font-size: 9.5px; }
+.wz-app .pgis-field { font-family: var(--mono); font-size: 11px; }
+.wz-app .wzw-code { font-family: var(--mono); font-size: 11.5px; }
+.wz-app .wzw-rule .mono { font-size: 10px; }
+.wz-app .wzh-code { font-family: var(--mono); font-size: 10px; }
+.wz-app .pgh-id { font-family: var(--mono); font-size: 9px; }
+.wz-app .wzr-field input { font-family: var(--mono); font-size: 11px; }
+.wz-app .wzr-values code, .wz-app .wzr-rules code, .wz-app .wzw-config-main code { font-family: var(--mono); }
+
+/* 左右分栏拖拽条 */
+.wz-splitter {
+  flex: 0 0 5px;
+  width: 5px;
+  align-self: stretch;
+  z-index: 6;
+  background: #f1f5f4;
+  cursor: col-resize;
+  transition: background .15s;
+}
+.wz-splitter:hover, .wz-splitter.active { background: #a7d3bf; }
+@media (max-width: 1080px) {
+  .wz-splitter { display: none; }
+}

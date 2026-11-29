@@ -293,6 +293,34 @@ def _normalize_decisions(
                     mapping["defaultValue"] = _constant_default(mapping, (targets.get(target) or {}).get("type") or "")
                 if not _constant_default(mapping, (targets.get(target) or {}).get("type") or ""):
                     mapping = None
+        # 模型偶尔把常量映射说成 reuse/create；以映射方式为准，避免决策类型和映射不一致。
+        if mapping and raw_mapping and mapping.get("mappingType") == "constant" and decision_type in ("reuse", "create"):
+            if _constant_default(mapping, (targets.get(target) or {}).get("type") or ""):
+                decision_type = "default"
+                standard = None
+                dictionary = None
+            else:
+                mapping = None
+        request_text = _text(payload.get("text"))
+        asks_fixed_default = bool(re.search(r"默认值[^。；;\n]{0,20}(?:设置|设|改为|改成|调整|固定|设为|取)", request_text)) and not bool(
+            re.search(r"源值|空值|缺失|回退", request_text)
+        )
+        if asks_fixed_default and decision_type in ("reuse", "create"):
+            fixed_value = _constant_default(mapping, (targets.get(target) or {}).get("type") or "") if mapping else ""
+            if not fixed_value:
+                fixed_value = _default_text(item.get("defaultValue") or item.get("default_value"), (targets.get(target) or {}).get("type") or "")
+            if fixed_value:
+                decision_type = "default"
+                standard = None
+                dictionary = None
+                mapping = {
+                    "targetField": target,
+                    "sourceField": "",
+                    "mappingType": "constant",
+                    "defaultValue": fixed_value,
+                    "confidence": decision_confidence,
+                    "reason": _text(item.get("reason"), 300),
+                }
         if mapping:
             mapping_by_target[target] = mapping
             existing = next((entry for entry in mappings if entry.get("targetField") == target), None)
@@ -593,7 +621,9 @@ def assist_group_stream(payload: dict):
     fields: list[dict] = []
     mappings: list[dict] = []
     dictionaries = [dict(item) for item in (payload.get("dictionaries") or []) if isinstance(item, dict)]
+    new_dictionaries: list[dict] = []
     seen_decisions: set[str] = set()
+    decisions_collected: list[dict] = []
     seen_fields: set[str] = set()
     seen_mappings: set[str] = set()
     seen_dictionaries: set[str] = set()
@@ -628,6 +658,7 @@ def assist_group_stream(payload: dict):
                 dictionary = normalized[0]
                 if dictionary["dict_code"] not in {item.get("dict_code") for item in dictionaries}:
                     dictionaries.append(dictionary)
+                    new_dictionaries.append(dictionary)
                 yield {"event": "dictionary", "data": {"dictionary": dictionary}}
             for obj in _array_items(buffer, "standardFields"):
                 normalized = _normalize_fields({"standardFields": [obj]}, payload, [])
@@ -667,6 +698,7 @@ def assist_group_stream(payload: dict):
                     continue
                 seen_decisions.add(key)
                 for decision in normalized:
+                    decisions_collected.append(decision)
                     yield {"event": "decision", "data": {
                         "decision": decision,
                         "done": len(seen_decisions),
@@ -687,6 +719,25 @@ def assist_group_stream(payload: dict):
         result = _normalize_group(extract_json("".join(chunks)), payload)
         yield {"event": "result", "data": result}
     except Exception as exc:  # noqa: BLE001
+        # 局部调整时，模型最后的 JSON 偶发不完整；只要目标字段的决策已经流出来，
+        # 就保留已解析的决策交给上层与旧提案合并，避免整轮作废。
+        previous = payload.get("currentProposal") or payload.get("previousProposal")
+        if payload.get("action") == "refine" and isinstance(previous, dict) and decisions_collected:
+            partial = {
+                "message": "模型返回的 JSON 不完整，已保留已解析的调整。",
+                "groupPurpose": _text(previous.get("groupPurpose"), 600),
+                "decisions": [dict(item) for item in decisions_collected],
+                "standardFields": [dict(item) for item in fields],
+                "mappings": [dict(item) for item in mappings],
+                "newDictionaries": [dict(item) for item in new_dictionaries],
+                "newStandardGroups": [],
+                "missing": [],
+                "fieldNotes": [],
+                "suggestions": [],
+                "warnings": ["模型返回的 JSON 不完整，已保留 " + str(len(decisions_collected)) + " 条已解析决策。"]
+            }
+            yield {"event": "result", "data": _decorate_group_result(partial, payload, dictionaries)}
+            return
         yield {"event": "error", "data": {"error": str(exc) or "分组字段建议失败"}}
 
 

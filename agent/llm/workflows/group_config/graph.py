@@ -34,7 +34,10 @@ def build_group_config_graph():
     graph.add_node("finalize", nodes.finalize)
 
     graph.add_edge(START, "prepare")
-    graph.add_edge("prepare", "classify")
+    graph.add_conditional_edges("prepare", _after_prepare, {
+        "classify": "classify",
+        "merge": "merge",
+    })
     graph.add_edge("classify", "plan")
     graph.add_conditional_edges("plan", _route, {
         "answer": "answer",
@@ -73,21 +76,28 @@ def _route(state: GroupConfigState) -> str:
     return "answer"
 
 
+def _after_prepare(state: GroupConfigState) -> str:
+    return "merge" if state.get("resume") else "classify"
+
+
 def _config(payload: dict) -> dict:
-    thread_id = str(payload.get("threadId") or "product-group")
+    # 会话线程：同一分组的多次交互共享同一个 LangGraph thread。
+    thread_id = str(payload.get("sessionId") or payload.get("threadId") or "product-group")
     run_id = str(payload.get("runId") or "")
-    # 每次运行使用独立 checkpoint 线程，避免上一轮 proposal/finding 混入；
-    # run_id 在人工确认 resume 时复用，因此可以恢复同一执行。
-    if run_id:
-        thread_id = thread_id + ":" + run_id
-    return {"configurable": {"thread_id": thread_id}, "recursion_limit": 30}
+    return {
+        "configurable": {"thread_id": thread_id},
+        "metadata": {"run_id": run_id} if run_id else {},
+        "recursion_limit": 30,
+    }
 
 
 def _initial(payload: dict) -> dict:
+    session_id = str(payload.get("sessionId") or payload.get("threadId") or "")
     return {
         "payload": payload,
         "text": str(payload.get("text") or ""),
-        "thread_id": str(payload.get("threadId") or ""),
+        "thread_id": session_id,
+        "session_id": session_id,
         "run_id": str(payload.get("runId") or ""),
         "proposal_id": str(payload.get("proposalId") or ""),
         "draft_digest": str(payload.get("draftDigest") or ""),
@@ -104,6 +114,7 @@ def run_group_workflow(payload: dict) -> dict:
 def stream_group_workflow(payload: dict):
     graph = build_group_config_graph()
     config = _config(payload)
+    started = False
     last_status = ""
     last_intent = None
     last_plan = None
@@ -121,6 +132,12 @@ def stream_group_workflow(payload: dict):
                 continue
             final_state = chunk
             status = str(final_state.get("status") or "")
+            # 同一会话复用检查点时，values 的首个快照可能还是上一轮的终态；
+            # 从本轮 prepare 的 preparing 开始发事件，避免旧的 intent/plan 串轮。
+            if not started:
+                if status != "preparing":
+                    continue
+                started = True
             if status and status != last_status:
                 last_status = status
                 yield {"event": "status", "data": {"stage": status, "message": _status_text(status), "total": len((payload.get("targetFields") or []))}}

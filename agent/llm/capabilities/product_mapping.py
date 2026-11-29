@@ -204,9 +204,6 @@ def _normalize_mappings(parsed: dict, payload: dict, fields: list[dict], warning
             warnings.append("目标字段重复映射，已保留第一条：" + target)
             continue
         source = _text(item.get("sourceField") or item.get("source_field"))
-        if source and source not in fields_by_name:
-            warnings.append("映射引用了不存在的标准字段，已跳过：" + source + " → " + target)
-            continue
         raw_mapping_type = _text(item.get("mappingType") or item.get("mapping_type"))
         mapping_type = raw_mapping_type or "direct"
         if not raw_mapping_type:
@@ -220,20 +217,19 @@ def _normalize_mappings(parsed: dict, payload: dict, fields: list[dict], warning
         if field and field.get("inputMode") == "default":
             mapping_type = "constant"
             default_value = default_value or _default_text(field.get("defaultValue"), (targets.get(target) or {}).get("type") or "")
-        if mapping_type == "constant" and not default_value:
-            warnings.append("目标字段 " + target + " 的常量映射没有默认值，已跳过")
-            continue
-        # 默认值映射可以没有源字段：本产品对该目标字段就是固定常量，
-        # 不需要为它单独建一个标准字段。
-        if mapping_type == "constant" and source and source not in fields_by_name:
-            warnings.append("目标字段 " + target + " 的默认值标准字段不存在，已跳过")
-            continue
-        if mapping_type != "constant" and not source:
-            warnings.append("目标字段 " + target + " 的映射缺少源字段，已跳过")
-            continue
-        if mapping_type != "constant" and source not in fields_by_name:
-            warnings.append("映射引用了不存在的标准字段，已跳过：" + source + " → " + target)
-            continue
+        if mapping_type == "constant":
+            # 常量映射不需要源字段；模型经常沿用旧映射里的 CONST 占位，直接忽略。
+            source = ""
+            if not default_value:
+                warnings.append("目标字段 " + target + " 的常量映射没有默认值，已跳过")
+                continue
+        else:
+            if not source:
+                warnings.append("目标字段 " + target + " 的映射缺少源字段，已跳过")
+                continue
+            if source not in fields_by_name:
+                warnings.append("映射引用了不存在的标准字段，已跳过：" + source + " → " + target)
+                continue
         seen.add(target)
         transform = _transform_view(item.get("transform"))
         result.append({

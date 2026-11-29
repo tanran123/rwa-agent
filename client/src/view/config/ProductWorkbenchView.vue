@@ -43,6 +43,8 @@ const loading = ref(true);
 const error = ref("");
 const notice = ref({ text: "", kind: "" });
 const saving = ref(false);
+// 成功保存一次自增；分组生成向导用它区分“已应用”和“已保存”。
+const saveSeq = ref(0);
 const mappingVisited = ref(false);
 const fieldPane = ref("fields");
 const mappingRef = ref(null);
@@ -74,6 +76,9 @@ const groupEditorOpen = ref(false);
 const dictionaryOpen = ref(false);
 const groupEdits = ref([]);
 const dictionaries = ref([]);
+const knownDictionaryCodes = computed(() => (dictionaries.value || [])
+  .map((item) => item && (item.dict_code || item.code))
+  .filter(Boolean));
 const fieldImportOpen = ref(false);
 const fieldImportText = ref("");
 const fieldImportPreview = ref([]);
@@ -1089,6 +1094,7 @@ async function saveFields() {
     syncFieldsFromMapping();
     if (!fieldGroupNav.value.some((group) => group.id === activeFieldGroup.value)) resetFieldGroupSelection();
     say("标准字段已保存，并同步映射字段类型", "ok");
+    saveSeq.value += 1;
   } catch (err) {
     say(err.message, "danger");
   } finally {
@@ -1777,6 +1783,9 @@ onBeforeRouteLeave(async (to, from) => {
         :entry-index="entryIndex"
         :version="version"
         :read-only="readOnly"
+        :saving="saving"
+        :save-seq="saveSeq"
+        :known-dictionaries="knownDictionaryCodes"
         :exposure-classes="selectedClasses"
         :get-draft="assistantDraft"
         @close="groupWizardOpen = false"

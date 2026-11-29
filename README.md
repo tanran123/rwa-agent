@@ -22,6 +22,8 @@
 | `tools/debug_step5.py` | 离线逐笔调试第五步暴露分类：打印规则文档、字段映射、facts、规则步骤和状态。用法见文件开头。 |
 | `tools/simulate_step5.py` | 模拟 8 个产品类型、28 笔债项，调用第五步分类并核对期望结果；留痕写在 `output/traces/step5/SIM-STEP5/`。 |
 | `tools/test_wizard.mjs` | 按向导顺序串行调用 Koa：上传、应用产品与映射、执行第五步分类、可选写入批次并读取结果明细。 |
+| `tools/test_refine_scope.mjs` | 校验分组工作流的局部调整只重生成点名字段：用测试基线逐条运行单字段/多字段/系统字段用例，检查未点名字段、标准字段和映射是否保持不变。需要 Koa、Flask 和 admin 的大模型配置。用法：`node tools/test_refine_scope.mjs [--case single-default]`。 |
+| `tools/test_group_session.mjs` | 校验分组会话：两轮连续对话共用同一 `sessionId` 和 LangGraph `thread_id`、问答轮不泄漏上一轮提案、分组会话隔离、旧客户端自动补会话；`SESSION_ID=...` 验证进程重启后继续同一会话，`RESUME_SESSION_ID=...` 验证批准后按同一线程恢复。需要 Koa、Flask 和 admin 的大模型配置。 |
 | `ecosystem.config.cjs`、`start.sh` | 用 PM2 启动智能体和接口。 |
 | `使用说明.md` | 同事克隆、导入数据库并启动的步骤。 |
 

@@ -15,6 +15,8 @@ DROP TABLE IF EXISTS product_group_decision_audit;
 DROP TABLE IF EXISTS product_group_constraint;
 DROP TABLE IF EXISTS product_group_proposal;
 DROP TABLE IF EXISTS product_group_run;
+DROP TABLE IF EXISTS product_group_session_message;
+DROP TABLE IF EXISTS product_group_session;
 DROP TABLE IF EXISTS assistant_turn;
 DROP TABLE IF EXISTS rwa_task_sub;
 DROP TABLE IF EXISTS rwa_task;
@@ -1216,6 +1218,7 @@ CREATE TABLE token_log (
 
 CREATE TABLE IF NOT EXISTS product_group_run (
   id VARCHAR(80) NOT NULL PRIMARY KEY,
+  session_id VARCHAR(80) NOT NULL DEFAULT '',
   thread_id VARCHAR(180) NOT NULL,
   run_id VARCHAR(80) NOT NULL,
   rule_version_id VARCHAR(40) NOT NULL DEFAULT '',
@@ -1232,13 +1235,47 @@ CREATE TABLE IF NOT EXISTS product_group_run (
   created_at VARCHAR(32) NOT NULL DEFAULT '',
   updated_at VARCHAR(32) NOT NULL DEFAULT '',
   UNIQUE KEY uk_product_group_run (run_id),
+  KEY idx_product_group_run_session (session_id),
   KEY idx_product_group_run_thread (thread_id),
   KEY idx_product_group_run_version (rule_version_id, product_family, group_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS product_group_session (
+  id VARCHAR(80) NOT NULL PRIMARY KEY,
+  session_id VARCHAR(80) NOT NULL,
+  rule_version VARCHAR(40) NOT NULL DEFAULT '',
+  product_family VARCHAR(48) NOT NULL DEFAULT '',
+  group_id VARCHAR(80) NOT NULL DEFAULT '',
+  owner VARCHAR(80) NOT NULL DEFAULT '',
+  status VARCHAR(16) NOT NULL DEFAULT 'active',
+  message_cursor INT NOT NULL DEFAULT 0,
+  last_run_id VARCHAR(80) NOT NULL DEFAULT '',
+  last_proposal_id VARCHAR(80) NOT NULL DEFAULT '',
+  draft_digest VARCHAR(100) NOT NULL DEFAULT '',
+  summary_json LONGTEXT,
+  created_at VARCHAR(32) NOT NULL DEFAULT '',
+  updated_at VARCHAR(32) NOT NULL DEFAULT '',
+  UNIQUE KEY uk_product_group_session (session_id),
+  KEY idx_product_group_session_scope (rule_version, product_family, group_id, owner, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS product_group_session_message (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  session_id VARCHAR(80) NOT NULL DEFAULT '',
+  seq INT NOT NULL DEFAULT 0,
+  role VARCHAR(16) NOT NULL DEFAULT '',
+  text LONGTEXT,
+  kind VARCHAR(32) NOT NULL DEFAULT '',
+  run_id VARCHAR(80) NOT NULL DEFAULT '',
+  group_id VARCHAR(80) NOT NULL DEFAULT '',
+  created_at VARCHAR(32) NOT NULL DEFAULT '',
+  KEY idx_product_group_session_message (session_id, seq)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS product_group_proposal (
   id VARCHAR(80) NOT NULL PRIMARY KEY,
   proposal_id VARCHAR(80) NOT NULL DEFAULT '',
+  session_id VARCHAR(80) NOT NULL DEFAULT '',
   run_id VARCHAR(80) NOT NULL DEFAULT '',
   thread_id VARCHAR(180) NOT NULL DEFAULT '',
   rule_version_id VARCHAR(40) NOT NULL DEFAULT '',
@@ -1253,6 +1290,7 @@ CREATE TABLE IF NOT EXISTS product_group_proposal (
   status VARCHAR(32) NOT NULL DEFAULT 'ready',
   created_by VARCHAR(80) NOT NULL DEFAULT '',
   created_at VARCHAR(32) NOT NULL DEFAULT '',
+  KEY idx_product_group_proposal_session (session_id),
   KEY idx_product_group_proposal_thread (thread_id),
   KEY idx_product_group_proposal_run (run_id),
   UNIQUE KEY uk_product_group_proposal (proposal_id)

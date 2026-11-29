@@ -101,7 +101,14 @@ export async function assistProductGroupWorkflow(body, handlers = {}, signal) {
   const text = String((body && body.text) || "");
   if (text.includes("？") || text.includes("什么")) {
     handlers.intent && handlers.intent({ intent: { type: "answer", confidence: 0.8 } });
-    handlers.result && handlers.result({ intent: "answer", message: "交易对手字段用于识别债务人主体类别，决定主权、金融机构和公司等规则分支。" });
+    const answer = "交易对手字段用于识别债务人主体类别，决定主权、金融机构和公司等规则分支。";
+    for (let index = 0; index < answer.length; index += 8) {
+      if (signal && signal.aborted) return;
+      handlers.token && handlers.token({ text: answer.slice(index, index + 8) });
+      await delay(120);
+    }
+    if (signal && signal.aborted) return;
+    handlers.result && handlers.result({ intent: "answer", message: answer });
     return;
   }
   handlers.intent && handlers.intent({ intent: { type: "propose", confidence: 0.88 } });

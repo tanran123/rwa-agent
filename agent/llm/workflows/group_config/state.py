@@ -9,6 +9,9 @@ class GroupConfigState(TypedDict, total=False):
     payload: dict[str, Any]
     text: str
     thread_id: str
+    session_id: str
+    session: dict[str, Any]
+    resume: bool
     run_id: str
     proposal_id: str
     draft_digest: str
