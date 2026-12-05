@@ -14,6 +14,7 @@
 | 套件结果 | `7 passed (33.1s)`（其中 1 条为预期失败） |
 | 数据影响 | 测试前后版本总数均为 8；0 条测试版本残留；无重复版本号 |
 | 关联文档 | 只读用例见 `module-01-version-management-test-cases.md` |
+| 未通过专项说明 | `module-01-version-management-failed-case-and-findings.md` |
 
 > 阅读提示：第 1 章说明补测范围和安全约束，第 2 章是需求对应，第 4 章逐条说明用例，第 6 章是本次发现的缺陷。技术细节在第 9 章。
 
