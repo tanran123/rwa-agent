@@ -192,6 +192,16 @@ node qa/orchestrator/cli.mjs task create --goal "测试 M01 监管规则配置�
 node qa/orchestrator/cli.mjs task start <taskId> --engine deterministic
 ```
 
+## 业务测试文档
+
+业务人员阅读的测试用例与执行报告放在 `qa/test-cases/`：
+
+- 模板：`test-cases/TEMPLATE-业务测试用例与执行报告.md`
+- 示例：`test-cases/module-01-version-management-test-cases.md`
+
+要求：业务需求对应、业务说明、逐用例的前置/步骤/预期/实际、执行过程、结果汇总、未覆盖与风险、术语表；技术选择器和接口放附录。
+QA 会话的 `test-reporting` Skill 会在证据目录额外生成 `business-report.md`。
+
 ## 约束
 
 - 不将生产库 `rwa` 作为 QA 库；

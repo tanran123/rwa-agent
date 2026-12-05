@@ -290,6 +290,7 @@ async function startTask({ root, taskId, args }) {
     const fingerprintEnd = computeFingerprint(worktree.path)
     const comparison = compareFingerprints(fingerprintStart, fingerprintEnd)
     const summary = summarize({ task: current, plan, results, fingerprints: comparison, session })
+    summary.engine = engine
     // 保留 QA Agent 自己写的报告，编排器报告作为权威版本写入 report.md。
     for (const [name, alternate] of [['report.md', 'agent-report.md'], ['summary.json', 'agent-summary.json']]) {
       const file = path.join(taskDirPath, name)

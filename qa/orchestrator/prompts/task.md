@@ -25,6 +25,7 @@
 4. 失败时使用 `defect-analysis` skill，写 `{{EVIDENCE_DIR}}/analysis.md`。
 5. 使用 `test-reporting` skill，写 `{{EVIDENCE_DIR}}/report.md` 与 `summary.json`。
 6. 在最终回复中只汇报：执行了几个、通过/失败/阻塞各几个、证据目录、剩余风险。
+7. 除工程报告 `report.md` 外，必须写业务人员可读的 `{{EVIDENCE_DIR}}/business-report.md`，包含：业务背景、需求对应、逐用例的前置/步骤/预期/实际、执行过程、结果汇总、未覆盖与风险、业务术语表、技术附录。业务正文不得堆砌选择器和接口名。
 
 ## 路径规则（重要）
 
