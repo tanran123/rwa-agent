@@ -1,5 +1,6 @@
 .env.qa*
 .venv-qa/
+.venv-qa
 node_modules/
 reports/*
 !reports/.gitkeep

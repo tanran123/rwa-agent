@@ -24,13 +24,15 @@ for arg in "$@"; do
 done
 
 # 逐行解析 .env.qa：值里可能有空格（例如 Chrome 路径），用 source 会被当成命令执行。
-if [[ -f "$QA_DIR/.env.qa" ]]; then
+# 允许 Worktree 通过 QA_ENV_FILE 指向主工作区的 .env.qa（Worktree 内没有该被忽略文件）。
+ENV_FILE="${QA_ENV_FILE:-$QA_DIR/.env.qa}"
+if [[ -f "$ENV_FILE" ]]; then
   while IFS='=' read -r key val || [[ -n "$key" ]]; do
     [[ -z "$key" || "$key" == \#* ]] && continue
     val="${val%\"}"
     val="${val#\"}"
     export "${key}=${val}"
-  done < "$QA_DIR/.env.qa"
+  done < "$ENV_FILE"
 fi
 
 for required in QA_MYSQL_HOST QA_MYSQL_PORT QA_MYSQL_DATABASE QA_MYSQL_USER QA_MYSQL_PASSWORD; do
@@ -82,8 +84,8 @@ echo "启动 QA Flask :$AGENT_PORT -> $RUNTIME/output"
   QA_PROBE=1 \
   RWA_PORT="$AGENT_PORT" \
   RWA_OUTPUT_DIR="$RUNTIME/output" \
-  RWA_ENV_FILE="$QA_DIR/.env.qa.agent" \
-  nohup "$REPO/.venv/bin/python" -u app.py >"$RUNTIME/flask.log" 2>&1 &
+  RWA_ENV_FILE="${QA_AGENT_ENV_FILE:-$QA_DIR/.env.qa.agent}" \
+  nohup "${QA_PYTHON_BIN:-$REPO/.venv/bin/python}" -u app.py >"$RUNTIME/flask.log" 2>&1 &
   echo $! >"$PIDS/flask.pid"
 )
 

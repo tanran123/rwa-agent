@@ -1,0 +1,145 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(./qa/claude/bin/qa-agent:*)",
+      "Bash(bash qa/claude/bin/qa-agent:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git ls-files:*)",
+      "Write(./qa/reports/agent-tasks/**)",
+      "Edit(./qa/reports/agent-tasks/**)",
+      "Write(./qa/drafts/**)",
+      "Edit(./qa/drafts/**)",
+      "Write(./qa/handoff/**)",
+      "Edit(./qa/handoff/**)",
+      "Bash(npx playwright:*)",
+      "Bash(node:*)",
+      "Bash(python3:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(find:*)",
+      "Bash(wc:*)"
+    ],
+    "deny": [
+      "Edit(./client/**)",
+      "Write(./client/**)",
+      "Edit(./server/**)",
+      "Write(./server/**)",
+      "Edit(./agent/**)",
+      "Write(./agent/**)",
+      "Edit(./sql/**)",
+      "Write(./sql/**)",
+      "Edit(./knowledge/**)",
+      "Write(./knowledge/**)",
+      "Edit(./docs/**)",
+      "Write(./docs/**)",
+      "Edit(./app.py)",
+      "Write(./app.py)",
+      "Edit(./qa/tests/**)",
+      "Write(./qa/tests/**)",
+      "Edit(./qa/fixtures/**)",
+      "Write(./qa/fixtures/**)",
+      "Edit(./qa/scripts/**)",
+      "Write(./qa/scripts/**)",
+      "Edit(./qa/plugin/**)",
+      "Write(./qa/plugin/**)",
+      "Edit(./qa/manager/**)",
+      "Write(./qa/manager/**)",
+      "Edit(./qa/claude/**)",
+      "Write(./qa/claude/**)",
+      "Edit(./qa/orchestrator/**)",
+      "Write(./qa/orchestrator/**)",
+      "Edit(./qa/oracle/**)",
+      "Write(./qa/oracle/**)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./server/.env)",
+      "Read(./server/.env.*)",
+      "Read(./qa/.env.qa*)",
+      "Bash(git push:*)",
+      "Bash(git commit:*)",
+      "Bash(git reset:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(git clean:*)",
+      "Bash(git restore:*)",
+      "Bash(chmod:*)",
+      "Bash(chown:*)",
+      "Bash(rm:*)",
+      "Bash(sudo:*)",
+      "Bash(mysql:*)",
+      "Bash(mysqldump:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(rsync:*)",
+      "Bash(docker:*)",
+      "Bash(pm2:*)",
+      "Bash(npm install:*)",
+      "Bash(pip:*)",
+      "Bash(pip3:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/qa/claude/hooks/guard-paths.mjs\" write"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/qa/claude/hooks/guard-paths.mjs\" bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/qa/claude/hooks/guard-paths.mjs\" secret"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/qa/claude/hooks/audit-tool.mjs\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/qa/claude/hooks/session-facts.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -98,6 +98,12 @@ export function ensureStore(input) {
 
 /** Walk up from cwd to find the repository's manager store. */
 export function findStorePath(cwd = process.cwd()) {
+  const override = process.env.RWA_QA_STORE
+  if (override) {
+    const file = path.resolve(override)
+    if (fs.existsSync(file)) return file
+    throw new QaError('QA_STORE_MISSING', 'RWA_QA_STORE 指向的 store 不存在：' + file)
+  }
   let dir = path.resolve(cwd)
   for (let depth = 0; depth < 6; depth += 1) {
     const candidate = path.join(dir, STORE_RELATIVE)

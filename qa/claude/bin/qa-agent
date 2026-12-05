@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# QA 会话的唯一测试执行入口（白名单封装）。
+set -euo pipefail
+
+find_root() {
+  local dir="${1:-$PWD}"
+  while [[ "$dir" != "/" ]]; do
+    if [[ -d "$dir/.git" || -f "$dir/.git" ]]; then
+      printf '%s\n' "$dir"
+      return 0
+    fi
+    dir="$(dirname "$dir")"
+  done
+  return 1
+}
+
+if ! ROOT="$(find_root "$PWD")"; then
+  echo "无法定位仓库根目录（需要 .git）" >&2
+  exit 2
+fi
+
+QA="$ROOT/qa"
+EV="${RWA_QA_EVIDENCE_DIR:-$QA/reports/agent-tasks/_unbound}"
+STORE="${RWA_QA_STORE:-$QA/manager/data/store.json}"
+export RWA_QA_STORE="$STORE"
+export QA_REPORT_DIR="${QA_REPORT_DIR:-$EV}"
+mkdir -p "$EV"
+
+usage() {
+  cat >&2 <<'USAGE'
+用法：qa-agent <命令>
+
+  health                         探针：Koa/Flask 身份与 runtime 路径
+  store summary [--module M01]   只读查询权威 store
+  store cases [--module M01]
+  store testpoints [--module M01]
+  store baseline <baselineId>
+  stack start|stop|status        独立 QA 栈（8781/8767/5174）
+  test unit|api|e2e|py|oracle|all
+  case run --case <id> [--mode formal|daily]
+  report                         六态汇总
+USAGE
+}
+
+cmd="${1:-}"
+if [[ $# -gt 0 ]]; then shift; fi
+
+case "$cmd" in
+  health)
+    exec node "$QA/claude/bin/health.mjs"
+    ;;
+  store)
+    exec node "$QA/claude/bin/store-query.mjs" "$@"
+    ;;
+  stack)
+    sub="${1:-}"
+    if [[ $# -gt 0 ]]; then shift; fi
+    case "$sub" in
+      start) exec bash "$QA/scripts/start-qa-stack.sh" "$@" ;;
+      stop) exec bash "$QA/scripts/stop-qa-stack.sh" "$@" ;;
+      status) exec node "$QA/claude/bin/health.mjs" ;;
+      *) usage; exit 2 ;;
+    esac
+    ;;
+  test)
+    suite="${1:-all}"
+    if [[ $# -gt 0 ]]; then shift; fi
+    cd "$QA"
+    case "$suite" in
+      unit) exec node --test --test-reporter=spec tests/unit/*.test.js ;;
+      api) exec node --test --test-reporter=spec tests/api/*.test.js ;;
+      e2e)
+        if [[ -x node_modules/.bin/playwright ]]; then
+          exec node_modules/.bin/playwright test "$@"
+        else
+          exec npx playwright test "$@"
+        fi
+        ;;
+      py)
+        exec node scripts/run-pytest.mjs -c pytest.ini tests/python \
+          --junitxml="$EV/python.xml" --html="$EV/python.html" --self-contained-html "$@"
+        ;;
+      oracle)
+        exec node --test --test-reporter=spec "$ROOT/qa/oracle/tests/"*.test.js
+        ;;
+      all)
+        exec node scripts/run-all.mjs
+        ;;
+      *) usage; exit 2 ;;
+    esac
+    ;;
+  case)
+    sub="${1:-}"
+    if [[ $# -gt 0 ]]; then shift; fi
+    if [[ "$sub" != "run" ]]; then usage; exit 2; fi
+    exec node "$QA/plugin/scripts/run-case.mjs" "$@"
+    ;;
+  report)
+    cd "$QA"
+    exec node scripts/summarize.mjs
+    ;;
+  ""|-h|--help)
+    usage
+    exit 2
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac

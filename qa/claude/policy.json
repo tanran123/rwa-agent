@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "levels": {
+    "A0": {
+      "description": "只读理解、探索、缺陷分析",
+      "requiresApproval": false,
+      "formalConclusion": false,
+      "allowsWriteTests": false
+    },
+    "A1": {
+      "description": "日常检查批次（非正式结论）",
+      "requiresApproval": "RUN",
+      "formalConclusion": false,
+      "allowsWriteTests": false
+    },
+    "A2": {
+      "description": "写路径测试（只写 rwa_qa）",
+      "requiresApproval": "RUN",
+      "formalConclusion": false,
+      "allowsWriteTests": true
+    },
+    "A3": {
+      "description": "正式批次/正式结论",
+      "requiresApproval": ["RUN", "FORMAL_CONCLUSION"],
+      "formalConclusion": true,
+      "allowsWriteTests": false
+    }
+  },
+  "hardDenies": [
+    "生产数据库 rwa",
+    "生产服务 8780/8766",
+    "业务代码修改",
+    "正式基线批准",
+    "git push"
+  ],
+  "defaults": {
+    "exploratory": "A0",
+    "discovery": "A0",
+    "defect-analysis": "A0",
+    "daily-batch": "A1",
+    "write-path": "A2",
+    "formal-batch": "A3",
+    "regression": "inherit"
+  },
+  "budget": {
+    "maxUsdPerTask": 5,
+    "hardCapUsd": 20,
+    "timeoutMinutes": 45,
+    "heartbeatMinutes": 10
+  }
+}
