@@ -30,6 +30,10 @@ function must(value, message) {
   return value
 }
 
+function sha256(value) {
+  return crypto.createHash('sha256').update(String(value)).digest('hex')
+}
+
 function relative(root, file) {
   const rel = path.relative(root, file)
   return rel.startsWith('..') ? file : rel
@@ -119,10 +123,15 @@ async function createTask({ root, args }) {
   const result = await writeStore(root, (store) => {
     const taskId = nextTaskId(store)
     const tokens = {}
+    const tokenHashes = {}
     const levelRule = policy.levels[level]
     const required = levelRule.requiresApproval
     const scopes = required === true ? ['RUN'] : Array.isArray(required) ? required : required ? [required] : []
-    for (const scope of scopes) tokens[scope] = crypto.randomBytes(16).toString('hex')
+    for (const scope of scopes) {
+      const token = crypto.randomBytes(16).toString('hex')
+      tokens[scope] = token
+      tokenHashes[scope] = sha256(token)
+    }
 
     const task = {
       taskId,
@@ -146,7 +155,7 @@ async function createTask({ root, args }) {
       session: null,
       budget: { maxUsd: budget, usedUsd: 0 },
       approvals: [],
-      approvalTokens: tokens,
+      approvalTokenHashes: tokenHashes,
       defects: [],
       regressionOf: flag(args, '--regression-of') || '',
       evidenceDir: relative(root, path.join(root, 'qa', 'reports', 'agent-tasks', taskId)),
@@ -383,11 +392,12 @@ async function approveTask({ root, taskId, args }) {
   const task = await writeStore(root, (store) => {
     const item = findTask(store, taskId)
     if (!item) throw new Error('任务不存在：' + taskId)
-    const expected = item.approvalTokens?.[scope]
-    if (!expected || expected !== token) throw new Error('令牌不匹配或已使用：' + scope)
+    const expected = item.approvalTokenHashes?.[scope] || item.approvalTokens?.[scope]
+    if (!expected || (expected !== token && expected !== sha256(token))) throw new Error('令牌不匹配或已使用：' + scope)
     item.approvals = item.approvals || []
     item.approvals.push({ at: now(), by: 'user', scope, tokenId: token.slice(0, 8), note: '' })
-    item.approvalTokens[scope] = ''
+    if (item.approvalTokenHashes) item.approvalTokenHashes[scope] = ''
+    if (item.approvalTokens) item.approvalTokens[scope] = ''
     addTaskEvent(store, taskId, { phase: 'APPROVAL', type: 'APPROVAL', message: '人工批准：' + scope, actor: 'user' })
     return item
   }, { action: 'approve_qa_task', actor: 'user' })

@@ -188,10 +188,15 @@ async function createRegressionTask({ root, defectId, sha }) {
   const task = await writeStore(root, (store) => {
     const taskId = nextTaskId(store)
     const tokens = {}
+    const tokenHashes = {}
     const rule = policy.levels[level]
     const required = rule.requiresApproval
     const scopes = required === true ? ['RUN'] : Array.isArray(required) ? required : required ? [required] : []
-    for (const scope of scopes) tokens[scope] = crypto.randomBytes(16).toString('hex')
+    for (const scope of scopes) {
+      const token = crypto.randomBytes(16).toString('hex')
+      tokens[scope] = token
+      tokenHashes[scope] = crypto.createHash('sha256').update(token).digest('hex')
+    }
     const record = {
       taskId,
       title: '回归：' + defect.title,
@@ -214,7 +219,7 @@ async function createRegressionTask({ root, defectId, sha }) {
       session: null,
       budget: { maxUsd: policy.budget.maxUsdPerTask, usedUsd: 0 },
       approvals: [],
-      approvalTokens: tokens,
+      approvalTokenHashes: tokenHashes,
       defects: [defectId],
       regressionOf: original.taskId,
       regressionCaseIds: caseIds,
