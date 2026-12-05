@@ -1,0 +1,16 @@
+{
+  "_comment": "提案顶层字段契约，对照 agent/core/product_group/proposal.py 的合并输出与 group-proposals 路由返回。E2E 注入的提案必须包含这些键。",
+  "keys": [
+    "id",
+    "summary",
+    "decisions",
+    "standardFields",
+    "mappings",
+    "newDictionaries",
+    "newStandardGroups"
+  ],
+  "decisionKeys": [
+    "targetField",
+    "decisionType"
+  ]
+}

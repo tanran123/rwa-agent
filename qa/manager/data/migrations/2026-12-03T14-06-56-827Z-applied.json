@@ -1,0 +1,88 @@
+{
+  "at": "2026-12-03T14:06:56.824Z",
+  "fromSchemaVersion": 1,
+  "toSchemaVersion": 3,
+  "addedTopLevel": [
+    "schemaVersion"
+  ],
+  "addedArrays": [
+    "caseVersions",
+    "testpointVersions",
+    "approvals",
+    "confirmations",
+    "operations",
+    "proposals"
+  ],
+  "countsBefore": {
+    "modules": 10,
+    "requirements": 3,
+    "requirementVersions": 4,
+    "testpoints": 38,
+    "cases": 84,
+    "caseVersions": 0,
+    "testpointVersions": 0,
+    "approvals": 0,
+    "confirmations": 0,
+    "operations": 0,
+    "proposals": 0,
+    "runs": 1,
+    "changes": 1
+  },
+  "countsAfter": {
+    "modules": 10,
+    "requirements": 3,
+    "requirementVersions": 4,
+    "testpoints": 38,
+    "cases": 84,
+    "caseVersions": 0,
+    "testpointVersions": 0,
+    "approvals": 0,
+    "confirmations": 0,
+    "operations": 0,
+    "proposals": 0,
+    "runs": 1,
+    "changes": 1
+  },
+  "versionAdded": {
+    "requirements": 0,
+    "testpoints": 38,
+    "cases": 84
+  },
+  "updatedAtAdded": {
+    "requirements": 3,
+    "testpoints": 38,
+    "cases": 84
+  },
+  "legacy": {
+    "requirements": [
+      "M01-BR-001"
+    ],
+    "testpoints": [
+      "M01-TP-01",
+      "M01-TP-04",
+      "M01-TP-13"
+    ],
+    "cases": [
+      "M01-TC-01",
+      "M01-TC-04"
+    ]
+  },
+  "confirmationAdded": [
+    "M01-BR-001",
+    "M01-TP-01",
+    "M01-TP-04",
+    "M01-TP-13",
+    "M01-TC-01",
+    "M01-TC-04"
+  ],
+  "businessFingerprintBefore": "52e52e62461da59c0371b00270a238d18f2ab87fbd6040918b9972551f0ad6fb",
+  "businessFingerprintAfter": "52e52e62461da59c0371b00270a238d18f2ab87fbd6040918b9972551f0ad6fb",
+  "businessChanged": false,
+  "warnings": [
+    "6 个已批准实体没有审批记录；将标记 LEGACY_UNVERIFIED，不伪造审批",
+    "approvals 为空；历史批准无法补齐审批人/时间/哈希",
+    "caseVersions 为空；已批准案例没有版本历史",
+    "82 个案例没有测试点关联；本次迁移不修改关联"
+  ],
+  "changed": true
+}

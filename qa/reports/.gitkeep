@@ -1,0 +1,7 @@
+# QA 报告目录
+# - html/ Playwright HTML
+# - *.json Playwright / Node / 汇总
+# - *.xml pytest JUnit
+# - sse/ 原始 SSE 事件
+# - logs/ PM2 日志快照
+# - screenshots/ 失败截图由 Playwright 放在 test-results

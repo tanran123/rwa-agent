@@ -1,0 +1,86 @@
+# RWA QA 测试矩阵
+
+状态说明（六态）：`PASS` 全部执行且全部通过；`FAIL` 存在失败；`BLOCKED` 关键用例未通过或环境不可用；`NOT_VERIFIED` 无报告/报告过期；`PARTIAL` 有通过但存在跳过；另单列 `SKIPPED` / `XFAILED` / `TODO`。
+
+> 本表反映"用例是否已实现"，不等于"当前环境是否通过"。环境相关结论以 `reports/summary.json` 为准。
+
+## 1. Vue E2E（`tests/e2e/`）
+
+| 模块 | 测试点 | 文件 | 状态 |
+| --- | --- | --- | --- |
+| 登录/权限 | 未登录跳转、表单校验 | `login.spec.js` | PASS（历史） |
+| 登录/权限 | 真实登录（测试库） | `login.spec.js` | **BLOCKED**（`QA_LOGIN_TESTS` 未开） |
+| 主要页面 | `/versions`、`/product-config` 带数据锚点 | `navigation.spec.js` | 已实现，**待 QA 栈实跑** |
+| 主要页面 | `/exposure-config`、`/tasks`、`/liquidity-config` | `navigation.spec.js` | 仅冒烟，**未验证数据**（无稳定锚点） |
+| 分组生成向导 | 计划、决策表、筛选前后提案不变 | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
+| 分组生成向导 | 等待态与停止入口（真实触发流式请求） | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
+| CAR 计算 | 计量向导、分类、权重、EAD、CRM、批次 | 未实现 | NOT_VERIFIED（本阶段不扩展） |
+| LCR / HQLA / 报表 | — | 未实现 | NOT_VERIFIED（本阶段不扩展） |
+
+E2E 前置：`tests/e2e/global-setup.js` 调用 `assertStackOrThrow()`，QA 栈不可达或身份不对时整轮不执行。
+
+## 2. Koa API（`tests/api/`）
+
+| 能力 | 测试点 | 文件 | 状态 |
+| --- | --- | --- | --- |
+| 健康 | `/health`、`/bootstrap`、产品结构（含字段级断言） | `health.test.js` | 已实现，走守卫 |
+| 隔离 | `/health/qa` 身份校验（拒绝正式库） | `guard.js` + `tests/unit/guard.test.js` | **PASS**（单测锁定） |
+| SSE 解析（产品） | 服务端 `server/src/sse.js` 全帧型 | `sse-server.test.js` | **PASS** |
+| SSE 解析（产品） | 前端 `client/src/api/sse.js` 全帧型 | `sse-client.test.js` | **PASS** |
+| SSE 一致性 | 服务端 / 前端 / 夹具三方一致 | `sse-consistency.test.js` | **PASS** |
+| SSE 解析（harness） | QA 夹具自身解析器 | `sse.test.js` | PASS（仅自测，不计产品覆盖） |
+| MySQL 契约 | 表存在、scope 索引、只读契约 | `db-contract.test.js` | **BLOCKED**（需 QA 库） |
+| Session scope | 错误 group 返回 409 | `session-contract.test.js` | **BLOCKED**（需 QA 库） |
+| Session 归属 | 同 owner 放行、异 owner 拒绝、空 owner 拒绝 | `tests/unit/session-owner.test.js` | **PASS**（语义锁定） |
+| Session 权限矩阵 | GET / messages / sync / close × owner / 非 owner / 匿名 | `session-security.test.js` | **BLOCKED**（需 QA 库） |
+| Session 防复用 | 唯一 Owner + `createdAt===updatedAt` 双条件 | `session-contract.test.js` | **BLOCKED**（需 QA 库） |
+| 契约一致性 | 会话/提案 mock 字段 ⊆ 真实响应 | `contract-parity.test.js` | **BLOCKED**（需 QA 库） |
+| 真实 SSE 链路 | 顺序、完整性、会话结束 | `live-sse.test.js` | **BLOCKED**（需 QA 库 + live 模型） |
+| 单 Session 运行锁 | 运行中第二次请求 409 | 未实现 | 待补（且锁本身仅单进程有效） |
+| Watchdog | 75 秒空闲中止、失败落库、释放锁 | 未实现 | 待补（需要可控上游） |
+
+## 3. Flask / LangGraph（`tests/python/`）
+
+| 能力 | 测试点 | 文件 | 状态 |
+| --- | --- | --- | --- |
+| 意图分类 | answer / refine / review / propose / auto 回退 | `test_intent_hk.py` | PASS（1 条 `xfail(strict=True)` 记录规则兜底边界） |
+| Workflow 路由 | 五种意图 + composite + resume 旁路 | `test_graph_routing.py` | PASS |
+| Proposal | merge、selection、diff、NO_NEW_FIELDS | `test_proposal_merge.py` | PASS |
+| Review | 系统字段映射、必填缺失 | `test_proposal_merge.py` | PASS |
+| 默认值归一化 | reuse+direct → default+constant | `test_decision_normalization.py` | PASS |
+| 决策类型一致性 | QA 镜像 == 产品枚举 | `test_decision_type_parity.py` | PASS |
+| 香港规则契约 | 规则文档节点存在 | `test_hk_rules_reference.py` | PASS |
+| Checkpoint 只读 | QA 检查点可读且不写生产 | `test_sqlite_checkpoint.py` | **BLOCKED**（QA 检查点无快照） |
+| Context Pack / 恢复 / 异常 | — | 未实现 | 待补 |
+
+## 4. 香港规则与计算
+
+| 规则 | 测试点 | 状态 |
+| --- | --- | --- |
+| 风险暴露分类 | CLS 节点契约 | 文档契约 PASS；计算 NOT_VERIFIED |
+| 风险权重 | RW100-10 / RW100-20 / RW110-19 / RW110-20 | 文档契约 PASS；计算 NOT_VERIFIED |
+| EAD / CRM / CAR / LCR / HQLA | 数值基准 | **NOT_VERIFIED**（本阶段明确不扩展） |
+
+## 5. SSE 专项
+
+| 编号 | 测试点 | 状态 |
+| --- | --- | --- |
+| SSE-01 | 事件顺序 | PASS（服务端 + 前端 + 一致性三方覆盖） |
+| SSE-02 | 事件完整性 | PASS（同上） |
+| SSE-03 | 首个事件响应时间 | 待补（需可控上游） |
+| SSE-04 | 心跳/注释 | PASS（三方覆盖） |
+| SSE-05 | 正常结束 | BLOCKED（需 QA 栈 + live） |
+| SSE-06 | 上游异常 | 待补（需 mock 上游） |
+| SSE-07 | 用户中断 | 已实现 E2E 用例，待 QA 栈实跑 |
+| SSE-08 | 超时 | 待补（需可控上游） |
+| SSE-09 | Session 锁 | 待补（需 QA 库 + 可控上游） |
+| SSE-10 | 连接释放 | 待补（需 QA 库 + 可控上游） |
+
+## 6. 下一批实现顺序
+
+1. 人工执行 `scripts/provision-qa-db.sql` + `setup-test-db.mjs`，建 `rwa_qa` 与受限账号；
+2. `npm run stack:start`，用 `npm run isolation:probe` 确认双身份；
+3. 复验本表所有 `BLOCKED` 项（Session 矩阵优先，因为业务侧 owner 校验尚未经真实请求验证）；
+4. 标定 E2E 的数据锚点（`/exposure-config`、`/tasks`、`/liquidity-config`）；
+5. 用可控 mock 上游补齐 SSE-03/06/08/09/10；
+6. 为 CAR/LCR/HQLA 建立固定输入 + 人工复核预期 + 容差。

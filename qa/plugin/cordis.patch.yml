@@ -1,0 +1,4 @@
+- insert:
+    - id: rwa-qa-manager
+      name: 'dsh-plugin-rwa-qa-manager'
+      config: {}

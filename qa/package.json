@@ -1,0 +1,45 @@
+{
+  "name": "rwa-qa",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check:stack": "node scripts/check-stack.mjs",
+    "setup:test-db": "node scripts/setup-test-db.mjs",
+    "db:open-public": "node scripts/open-qa-db-public.mjs",
+    "db:open-public:apply": "node scripts/open-qa-db-public.mjs --yes",
+    "test:unit": "node --test --test-reporter=spec tests/unit/*.test.js",
+    "test:api": "node --test --test-reporter=spec tests/api/*.test.js",
+    "test:api:json": "node --test --test-reporter=junit --test-reporter-destination=reports/api.xml tests/api/*.test.js",
+    "test:e2e": "playwright test",
+    "test:py": "node scripts/run-pytest.mjs -c pytest.ini tests/python --junitxml=reports/python.xml --html=reports/python.html --self-contained-html",
+    "test": "node scripts/run-all.mjs",
+    "report": "node scripts/summarize.mjs",
+    "report:self-test": "node scripts/summarize.mjs --self-test-assume-fresh",
+    "cleanup": "node scripts/cleanup-test-data.mjs",
+    "stack:start": "bash scripts/start-qa-stack.sh",
+    "stack:start:web": "bash scripts/start-qa-stack.sh --with-web",
+    "stack:stop": "bash scripts/stop-qa-stack.sh",
+    "isolation:snapshot": "node scripts/check-isolation.mjs snapshot",
+    "isolation:verify": "node scripts/check-isolation.mjs verify",
+    "isolation:probe": "node scripts/check-isolation.mjs probe",
+    "isolation:qa": "node scripts/verify-qa-isolation.mjs",
+    "isolation:qa:snapshot": "node scripts/verify-qa-isolation.mjs --snapshot",
+    "sync:dry-run": "node scripts/sync/cli.mjs dry-run",
+    "sync:preview": "node scripts/sync/cli.mjs preview",
+    "sync:validate": "node scripts/sync/cli.mjs validate",
+    "sync:apply": "node scripts/sync/cli.mjs apply",
+    "sync:report": "node scripts/sync/cli.mjs report",
+    "sync:rollback": "node scripts/sync/cli.mjs rollback",
+    "apply:sync-accounts": "node scripts/apply-sql.mjs --file scripts/provision-sync-accounts.sql"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "mysql2": "^3.11.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

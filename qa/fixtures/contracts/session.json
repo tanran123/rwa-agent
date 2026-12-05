@@ -1,0 +1,18 @@
+{
+  "_comment": "会话响应的字段契约，逐条对照 server/src/productGroupSession.js 的 format()。E2E mock 从这里生成；contract-parity.test.js 用真实响应反查是否漂移。",
+  "keys": [
+    "sessionId",
+    "version",
+    "family",
+    "groupId",
+    "owner",
+    "status",
+    "cursor",
+    "lastRunId",
+    "lastProposalId",
+    "draftDigest",
+    "summary",
+    "createdAt",
+    "updatedAt"
+  ]
+}

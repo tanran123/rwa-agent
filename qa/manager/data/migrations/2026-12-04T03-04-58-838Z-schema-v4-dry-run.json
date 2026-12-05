@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-04T03:04:58.832Z",
+  "fromSchemaVersion": 3,
+  "toSchemaVersion": 4,
+  "addedArrays": [
+    "events",
+    "agentTasks",
+    "agentRuns",
+    "qualityGates",
+    "baselines",
+    "baselineItems",
+    "auditEvents",
+    "autonomyPolicies"
+  ],
+  "countsBefore": {
+    "modules": 10,
+    "requirements": 3,
+    "testpoints": 38,
+    "cases": 84,
+    "events": 0,
+    "agentTasks": 0,
+    "agentRuns": 0,
+    "qualityGates": 0,
+    "baselines": 0,
+    "baselineItems": 0,
+    "auditEvents": 0,
+    "autonomyPolicies": 0
+  },
+  "countsAfter": {
+    "modules": 10,
+    "requirements": 3,
+    "testpoints": 38,
+    "cases": 84,
+    "events": 0,
+    "agentTasks": 0,
+    "agentRuns": 0,
+    "qualityGates": 0,
+    "baselines": 0,
+    "baselineItems": 0,
+    "auditEvents": 0,
+    "autonomyPolicies": 0
+  },
+  "businessFingerprintBefore": "be8dd41bcd4450c653b0960ddd988675f4fc38468a4afebbc32ad3d95e0de874",
+  "businessFingerprintAfter": "be8dd41bcd4450c653b0960ddd988675f4fc38468a4afebbc32ad3d95e0de874",
+  "businessChanged": false,
+  "changed": true,
+  "warnings": [
+    "auditEvents 为空；历史操作审计仍在 operations 中，本迁移不搬移",
+    "autonomyPolicies 为空；P1 需要录入第一版策略"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "_comment": "镜像 agent/llm/capabilities/product_group.py 的 _DECISION_TYPES / _MAPPING_TYPES。改动产品枚举时必须同步改这里，tests/python/test_decision_type_parity.py 会强制对齐。",
+  "decisionTypes": ["reuse", "create", "default", "system", "skip", "missing"],
+  "mappingTypes": ["direct", "constant", "transform", "conditional", "calculation", "composite"]
+}
