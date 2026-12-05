@@ -53,6 +53,9 @@ export function emptyStore() {
     autonomyPolicies: [],
     runs: [],
     changes: [],
+    qaTasks: [],
+    qaTaskEvents: [],
+    defects: [],
     counters: {},
   }
 }
@@ -81,6 +84,9 @@ const ARRAY_KEYS = [
   'autonomyPolicies',
   'runs',
   'changes',
+  'qaTasks',
+  'qaTaskEvents',
+  'defects',
 ]
 
 /** Normalize a store read from disk without dropping unknown fields. */

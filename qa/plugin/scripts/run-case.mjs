@@ -24,7 +24,7 @@ function args() {
 
 function gitCommit() {
   try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
   } catch {
     return ''
   }
@@ -47,7 +47,20 @@ if (!['APPROVED', 'AUTOMATED'].includes(item.status)) throw new Error('case is n
 if (!item.automation) throw new Error('case has no automation script')
 
 const runId = 'RUN-' + new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14) + '-' + options.caseId
-const evidenceDir = path.join(qaRoot, 'reports', 'runs', runId)
+function gitDirty() {
+  try {
+    return execFileSync('git', ['status', '--porcelain', '--', 'client', 'server', 'agent', 'sql', 'knowledge', 'app.py'], {
+      cwd: root, encoding: 'utf8',
+    }).trim().length > 0
+  } catch {
+    return false
+  }
+}
+
+const evidenceBase = process.env.RWA_QA_EVIDENCE_DIR
+  ? path.resolve(process.env.RWA_QA_EVIDENCE_DIR)
+  : path.join(qaRoot, 'reports', 'runs')
+const evidenceDir = path.join(evidenceBase, runId)
 fs.mkdirSync(evidenceDir, { recursive: true })
 const startedAt = new Date().toISOString()
 
@@ -70,7 +83,7 @@ try {
     passed: 0,
     failed: 0,
     blocked: 1,
-    evidence: 'qa/reports/runs/' + runId,
+    evidence: evidenceDir,
     note: error.message,
     baselineId: '',
     baselineSnapshotHash: '',
@@ -82,6 +95,8 @@ try {
     startedAt,
     recordedAt: new Date().toISOString(),
     gitCommit: gitCommit(),
+    gitDirty: gitDirty(),
+    taskId: process.env.RWA_QA_TASK_ID || '',
   }
   fs.writeFileSync(path.join(evidenceDir, 'case.json'), JSON.stringify(record, null, 2) + '\n')
   fs.writeFileSync(path.join(evidenceDir, 'blocked.json'), JSON.stringify({ runId, reason: error.message, code: error.code || '' }, null, 2) + '\n')
@@ -180,11 +195,13 @@ const record = {
   passed: status === 'PASS' ? 1 : 0,
   failed: status === 'FAIL' ? 1 : 0,
   blocked: status === 'BLOCKED' ? 1 : 0,
-  evidence: 'qa/reports/runs/' + runId,
+  evidence: evidenceDir,
   note: blockedReason,
   startedAt,
   recordedAt: new Date().toISOString(),
   gitCommit: gitCommit(),
+  gitDirty: gitDirty(),
+  taskId: process.env.RWA_QA_TASK_ID || '',
 }
 fs.writeFileSync(path.join(evidenceDir, 'case.json'), JSON.stringify({
   ...record,

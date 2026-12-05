@@ -26,7 +26,19 @@
       "Bash(head:*)",
       "Bash(tail:*)",
       "Bash(find:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Task",
+      "Agent",
+      "TodoWrite",
+      "Skill",
+      "Bash(cd:*)",
+      "Bash(cp:*)",
+      "Bash(printf:*)",
+      "Bash(echo:*)",
+      "Bash(pwd:*)",
+      "Bash(grep:*)",
+      "Bash(stat:*)",
+      "Bash(readlink:*)"
     ],
     "deny": [
       "Edit(./client/**)",

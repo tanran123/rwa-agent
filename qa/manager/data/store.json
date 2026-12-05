@@ -3753,6 +3753,214 @@
       "startedAt": "2026-12-05T10:29:12.340Z",
       "recordedAt": "2026-12-05T10:29:14.783Z",
       "gitCommit": "a704b42"
+    },
+    {
+      "runId": "RUN-20261205121435-M01-TC-01",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-01",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent/qa/reports/agent-tasks/QAT-20261205-0001/cases/M01-TC-01/RUN-20261205121435-M01-TC-01",
+      "note": "",
+      "startedAt": "2026-12-05T12:14:35.869Z",
+      "recordedAt": "2026-12-05T12:14:38.943Z",
+      "gitCommit": "e116fe191fa648f14166a9e8fb520fd11f377434",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0001"
+    },
+    {
+      "runId": "RUN-20261205121439-M01-TC-04",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-04",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent/qa/reports/agent-tasks/QAT-20261205-0001/cases/M01-TC-04/RUN-20261205121439-M01-TC-04",
+      "note": "",
+      "startedAt": "2026-12-05T12:14:39.046Z",
+      "recordedAt": "2026-12-05T12:14:41.135Z",
+      "gitCommit": "e116fe191fa648f14166a9e8fb520fd11f377434",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0001"
+    },
+    {
+      "runId": "RUN-20261205121853-M01-TC-01",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-01",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent/qa/reports/agent-tasks/QAT-20261205-0002/cases/M01-TC-01/RUN-20261205121853-M01-TC-01",
+      "note": "",
+      "startedAt": "2026-12-05T12:18:53.877Z",
+      "recordedAt": "2026-12-05T12:18:56.824Z",
+      "gitCommit": "55b177a107cba8096d709b40a55400a722ff8abd",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0002"
+    },
+    {
+      "runId": "RUN-20261205121902-M01-TC-04",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-04",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent/qa/reports/agent-tasks/QAT-20261205-0002/cases/M01-TC-04/RUN-20261205121902-M01-TC-04",
+      "note": "",
+      "startedAt": "2026-12-05T12:19:02.732Z",
+      "recordedAt": "2026-12-05T12:19:04.899Z",
+      "gitCommit": "55b177a107cba8096d709b40a55400a722ff8abd",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0002"
+    },
+    {
+      "runId": "RUN-20261205122951-M01-TC-01",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-01",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/reports/agent-tasks/QAT-20261205-0003/cases/M01-TC-01/RUN-20261205122951-M01-TC-01",
+      "note": "",
+      "startedAt": "2026-12-05T12:29:51.511Z",
+      "recordedAt": "2026-12-05T12:29:54.419Z",
+      "gitCommit": "6dd2afbcf1b7b51998b76f0b777f696c517c388e",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0003"
+    },
+    {
+      "runId": "RUN-20261205122957-M01-TC-04",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-04",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/reports/agent-tasks/QAT-20261205-0003/cases/M01-TC-04/RUN-20261205122957-M01-TC-04",
+      "note": "",
+      "startedAt": "2026-12-05T12:29:57.022Z",
+      "recordedAt": "2026-12-05T12:29:59.099Z",
+      "gitCommit": "6dd2afbcf1b7b51998b76f0b777f696c517c388e",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0003"
+    },
+    {
+      "runId": "RUN-20261205123908-M01-TC-01",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-01",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/reports/agent-tasks/QAT-20261205-0004/cases/M01-TC-01/RUN-20261205123908-M01-TC-01",
+      "note": "",
+      "startedAt": "2026-12-05T12:39:08.651Z",
+      "recordedAt": "2026-12-05T12:39:11.200Z",
+      "gitCommit": "3eaae6ac7a0b676bae216c6f683b6c09f4d4a93e",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0004"
+    },
+    {
+      "runId": "RUN-20261205123915-M01-TC-04",
+      "planId": null,
+      "spec": "qa/tests/e2e/module01-exposure.spec.js",
+      "caseId": "M01-TC-04",
+      "caseVersion": 1,
+      "module": "M01",
+      "status": "PASS",
+      "baselineId": "",
+      "baselineSnapshotHash": "",
+      "baselineItemHash": "",
+      "caseHash": "7145db8bbce10208b0ca3ec61c279d3697a6e43d01193c7792bf0137e4668a4b",
+      "batchId": "",
+      "formal": false,
+      "mode": "daily",
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "evidence": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/reports/agent-tasks/QAT-20261205-0004/cases/M01-TC-04/RUN-20261205123915-M01-TC-04",
+      "note": "",
+      "startedAt": "2026-12-05T12:39:15.192Z",
+      "recordedAt": "2026-12-05T12:39:17.280Z",
+      "gitCommit": "3eaae6ac7a0b676bae216c6f683b6c09f4d4a93e",
+      "gitDirty": false,
+      "taskId": "QAT-20261205-0004"
     }
   ],
   "changes": [
@@ -3839,7 +4047,9 @@
       ]
     }
   ],
-  "counters": {},
+  "counters": {
+    "qaTask:20261205": 4
+  },
   "caseVersions": [
     {
       "caseId": "M01-TC-02",
@@ -6035,6 +6245,398 @@
       "beforeHash": "02dcdd85d9552ed118e071facee0c06309fa5808bf7d9d7ddbb398072f141d31",
       "afterHash": "4e03f326317a7d912d7dada041b18a6f3dce721468cea41b7843eed8f3240a74",
       "note": ""
+    },
+    {
+      "operationId": "OP-mxad1y9v-0022",
+      "action": "scheduled_scan",
+      "targetType": "run",
+      "targetId": "AGENTRUN-mxad1y9q-674b",
+      "source": "scheduler",
+      "actor": "system",
+      "at": "2026-12-05 12:00:15",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "7fa841d80310a6e9bc191fdd42112c355f02145f4710d5b45a1c6aa802e3fb5e",
+      "afterHash": "bedca7d4f61e8c23b3eaa520e90c15e36b9415822db779b0ee4ba8e00c63db02",
+      "note": "M01 scheduled scan"
+    },
+    {
+      "operationId": "OP-mxad23ew-0001",
+      "action": "schema_v5_apply",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:00:21",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "136f42ea41a324b9f4de763f1557c2313fbfb238a8164174edce3cc510cc248f",
+      "afterHash": "b566e5b0e04e93847b35f502dfedafecb569b38c427be742bc9306284527c2e9",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxad5h2p-0023",
+      "action": "create_test_request",
+      "targetType": "store",
+      "targetId": "",
+      "source": "workbench",
+      "actor": "user",
+      "at": "2026-12-05 12:02:59",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "3ea60ed6096bbd479a37dcd188dbc3d7b2c320b07c5b76fae837ba4c056bc590",
+      "afterHash": "2011f3b4f855770c8733d1bb139bbe3251b7759ca9ab3e1fdb5e2c34e6a4d2fe",
+      "note": "资本充足率计算的测试方案"
+    },
+    {
+      "operationId": "OP-mxadfasu-0001",
+      "action": "create_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "user",
+      "at": "2026-12-05 12:10:37",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "bd5244c657cc4e57c511001dc31d1f4682091cd9c4cf7ba3f7818e2b60d276e0",
+      "afterHash": "ae6f4ac9a04bc3392a4124accd5d43bdf2640c2d9a4b652342b151bd7ab56681",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadiwdi-0001",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:13:25",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "a48b96080bb1e2685dadd1133c6aafa3b5106ddc55417dcba2df1ca6cfbb2b28",
+      "afterHash": "701169a627d560b9c260faad9f96435004d463d30b6abdccd8c1a94b7a9b0b51",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadkcvz-0001",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:14:33",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "bdbc25c37f23d4a9bb89e9eda3847cc15e53090758a9fd131b3723c197ebf854",
+      "afterHash": "b7fb127dfd986fd5cfea5abbadb6dc9611d925ad016ec7e613c5ffe330b27c86",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadkeg9-0002",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:14:35",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "0551a673b440b5e3f73df4707f8b1068f3bdf04c7387d01a1bf1170eb364ca33",
+      "afterHash": "3283a5ecdbe382b8d4a9a8881be7d1d9fb4a3e3377c079f57a544273325c8066",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadkgwd-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205121435-M01-TC-01",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:14:38",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "72c20792f21e217f4058793ccb9ca986581fc9f93e9fcb7ef677abc318696d0a",
+      "afterHash": "8549ff238c00e3663e1cb5583504e33b74e88b7a11d0ed503077167695582953",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadkil8-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205121439-M01-TC-04",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:14:41",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "c55547b81c498d1a0312f3b23692fe0676e5eb3f75798fdc275095b063e5ad4b",
+      "afterHash": "8cc2c2c4ab3c3950bd09177c9217185f6de225529e7f74db31b01d1ecdc59e38",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadkins-0003",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:14:41",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "ef9caeccd330cfcf6da646a2b6dbc6c3548ba6d9316e55cb94732a862d339104",
+      "afterHash": "fe5c3bd37193c8cba0dbc6c5eb12cf68dce01aad04dd98cae7b0bc5f6c8c8d94",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadori9-0001",
+      "action": "create_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "user",
+      "at": "2026-12-05 12:17:59",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "bf7853f5a927a744e2ca0afaba4d55ea3e58d5ef4f3a8bdffbed0938d55f308d",
+      "afterHash": "c0ecb2ac17c8718482926329b9465fc270da461ca227ddcad4b89ff86f1edb81",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadpjov-0001",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:18:35",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "31e6631466077830a5ce3a214aff792ecda8ae377e507fba424dc283c2d93580",
+      "afterHash": "287a201a510d80bbc740c14962968e48a1a20435ed603ed49020a2cba9f7fda8",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadpk8h-0002",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:18:36",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "3618db9ba17307b873093c154377b5361951580a80c828a44e8609eea04fe39f",
+      "afterHash": "ed40dee8cf54424842376bb069822851f104fecfe70a2bd55f24f30a19ab8975",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadpzwn-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205121853-M01-TC-01",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:18:56",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "61057285a643441e33194e0fcfcccc100bef36000ced8b376e948d6e2bf6ad0f",
+      "afterHash": "a110a357ae554e387e6722d718d60b1e1c9296e21c6eea15f74ee0d4176f4677",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadq646-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205121902-M01-TC-04",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:19:04",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "8cf8a63779610ad7c79030659d29807f9fab4c8b75517dc8a2165351baf05885",
+      "afterHash": "50e3b91697b67d259087dd875fab48148407c6a19fb1e40e2b730b6bfb5b425b",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxadzqpx-0003",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:26:31",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "cdfbcc0e366848af091dc70118250d90bebf81f76546b8020756edb8c0282e58",
+      "afterHash": "81e2dd9d7769d45082874874d517888c1b3cdb02d584307caf929a709746e372",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxae2vih-0001",
+      "action": "create_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "user",
+      "at": "2026-12-05 12:28:57",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "160e37fc76197e8c5f37de058f99f8e065cfbf258841b734ddf28dd935313ffe",
+      "afterHash": "aedfe985d37b00722e936b9f8d4e3d82efe8a8abee58c5dad60c88cb6dfa4f5c",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxae3s38-0001",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:29:39",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "49de9e566dbf8ecdbc6db2a444a68e0bbaec874182fbc794bad4e43fba239f64",
+      "afterHash": "4167d5c79194304e019a4a5a0182e51394cfc48db09f1b0358a28645cf3d5d49",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxae3sev-0002",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:29:40",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "03f285889d4aeda3cef600cfdbf95ea870e5302309128bda276cb740883206ca",
+      "afterHash": "a6363952bafe9604289affc341b726f4ada45cad90f66c33762b661d709f043e",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxae43ae-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205122951-M01-TC-01",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:29:54",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "6f958c0581b06cadf0f26ece4a62f972679f2b06ea0b97c1699d7e032fda7310",
+      "afterHash": "8204e6b466cc5f0c9b3c2efb89a8789f4f3aa366bd78f90de7d1541c504c219c",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxae46wb-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205122957-M01-TC-04",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:29:59",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "c3278682b5cd43bd653be36673772bb844696c2819998910387284ae5f82a295",
+      "afterHash": "54dd8d696c639c8ed4af5cc0afe9c756ab4281c267e0c7ae8e6eb063e6395bc3",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaebqxp-0003",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:35:51",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "f56290b70fa990166230e6c49d2fbc8c3bdf174f7407c0f08e91826798d22335",
+      "afterHash": "6253df9a9de30a2996cba7ab223e8f03dc1214689dfdcd24d0e9cd18d172c347",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaefn7a-0001",
+      "action": "create_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "user",
+      "at": "2026-12-05 12:38:53",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "06f1cb4c7bb99b5e1a6f300f7f9ac2e7389dfcccd77c0e6b7f46b264f072d2d4",
+      "afterHash": "9e112d2a33a135968e3093be42c5c5b487658c327eb1c03646b1206d53d5cfbe",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaefna1-0001",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:38:53",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "9e81285a42b306dbb03f8d83abced14e4b981b3573b4c937f4645a8f4aa8a6ee",
+      "afterHash": "1a2a63b4a218aa5d70d4cf1f852d578950f52093a4045c95d1093011ee7589d1",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaefnln-0002",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:38:54",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "d406a48a5a42b157fcc45b0fa5e80c814bb56dab666e24de8d2890e2dfe780fe",
+      "afterHash": "cdd6839e024963ad1f72b667edb63c4fdbd305e035de003a7fe767a33203a131",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaeg0wh-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205123908-M01-TC-01",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:39:11",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "37931c0f08ea6eb87358f73a2af7218933b655836742da062b144f5b5d7e5174",
+      "afterHash": "c85cb1898733ed1f44e65906d5d16238483fc5f477c527b8ab6b5ac09725f34e",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaeg5lc-0001",
+      "action": "run_case_m01_slice",
+      "targetType": "run",
+      "targetId": "RUN-20261205123915-M01-TC-04",
+      "source": "runner",
+      "actor": "runner",
+      "at": "2026-12-05 12:39:17",
+      "beforeVersion": null,
+      "afterVersion": 1,
+      "beforeHash": "97b2a29aee191d4c6d8b5ef141951c32af5d50d7d84b1ab8bbcd3eaac3656664",
+      "afterHash": "3c59fdda6ec8f16a8884ba66e09fdaef7c99a77b6640adb5fde9af5e8948eff3",
+      "note": ""
+    },
+    {
+      "operationId": "OP-mxaepmir-0003",
+      "action": "update_qa_task",
+      "targetType": "store",
+      "targetId": "",
+      "source": "orchestrator",
+      "actor": "orchestrator",
+      "at": "2026-12-05 12:46:39",
+      "beforeVersion": null,
+      "afterVersion": null,
+      "beforeHash": "0b040672fe3f1ac6ce0774f5456121a75c0f6e93c80ec7fbd16f1433e5cfcd6d",
+      "afterHash": "884a94b4d7c5a680aed477a766795201302d392aec63e1268bb0b1875fc8fba6",
+      "note": ""
     }
   ],
   "proposals": [
@@ -6475,6 +7077,30 @@
       "status": "DONE",
       "createdAt": "2026-12-05T06:00:09.008Z",
       "updatedAt": "2026-12-05T06:00:09.013Z"
+    },
+    {
+      "eventId": "EVT-mxad1y9n-2fe6",
+      "eventKey": "0ee306e911ca9e699d7451d22371b056b9dd7acfa9f8bfbbeec98077e113915e",
+      "type": "SCHEDULED_SCAN",
+      "source": "asset-governance-scheduler",
+      "module": "M01",
+      "commit": "",
+      "files": [],
+      "artifactRef": "",
+      "payload": {
+        "scan": "asset-governance",
+        "module": "M01",
+        "trigger": "scheduled",
+        "schedule": {
+          "intervalMs": 21600000,
+          "bucket": 83170,
+          "bucketStart": "2026-12-05T12:00:00.000Z"
+        }
+      },
+      "payloadHash": "abdae5769907884b6908264510cb097fe3afc8e04c5edfe53dcc5acf9b008c5a",
+      "status": "DONE",
+      "createdAt": "2026-12-05T12:00:15.035Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z"
     }
   ],
   "agentTasks": [
@@ -6901,6 +7527,59 @@
       "createdAt": "2026-12-05T06:00:09.011Z",
       "completedAt": "",
       "error": ""
+    },
+    {
+      "taskId": "TASK-mxad1y9p-6aa0",
+      "parentTaskId": null,
+      "agentType": "asset-governance",
+      "eventId": "EVT-mxad1y9n-2fe6",
+      "inputContextRef": "ctx:CTX-9b079a9581418dce",
+      "contextHash": "9b079a9581418dcefed8ce7dd6cd2d15bade430c2278193d8eeceb2d1f4ccf9f",
+      "outputArtifactRef": "artifact://governance/TASK-mxad1y9p-6aa0",
+      "sourceRefs": [
+        "event:EVT-mxad1y9n-2fe6",
+        "requirement:M01-BR-001",
+        "testpoint:M01-TP-01",
+        "testpoint:M01-TP-02",
+        "testpoint:M01-TP-03",
+        "testpoint:M01-TP-04",
+        "testpoint:M01-TP-05",
+        "testpoint:M01-TP-06",
+        "testpoint:M01-TP-07",
+        "testpoint:M01-TP-08",
+        "testpoint:M01-TP-09",
+        "testpoint:M01-TP-10",
+        "testpoint:M01-TP-11",
+        "testpoint:M01-TP-12",
+        "testpoint:M01-TP-13",
+        "testpoint:M01-TP-14",
+        "testpoint:M01-TP-15",
+        "testpoint:M01-TP-16",
+        "testpoint:M01-TP-17",
+        "testpoint:M01-TP-18",
+        "case:M01-TC-01",
+        "case:M01-TC-02",
+        "case:M01-TC-03",
+        "case:M01-TC-04",
+        "case:M01-TC-05",
+        "case:M01-TC-06",
+        "case:M01-TC-07",
+        "case:M01-TC-08",
+        "case:M01-TC-10",
+        "case:M01-TC-18",
+        "case:M01-TC-11",
+        "case:M01-TC-12",
+        "case:M01-TC-13",
+        "case:M01-TC-14",
+        "case:M01-TC-15",
+        "case:M01-TC-16",
+        "case:M01-TC-17"
+      ],
+      "status": "REVIEW",
+      "qualityStatus": "REVIEW",
+      "createdAt": "2026-12-05T12:00:15.037Z",
+      "completedAt": "",
+      "error": ""
     }
   ],
   "agentRuns": [
@@ -6998,6 +7677,18 @@
       "status": "COMPLETED",
       "startedAt": "2026-12-05T06:00:09.013Z",
       "endedAt": "2026-12-05T06:00:09.013Z",
+      "error": ""
+    },
+    {
+      "runId": "AGENTRUN-mxad1y9q-674b",
+      "taskId": "TASK-mxad1y9p-6aa0",
+      "agentType": "asset-governance",
+      "model": "deterministic-p1",
+      "contextHash": "9b079a9581418dcefed8ce7dd6cd2d15bade430c2278193d8eeceb2d1f4ccf9f",
+      "outputArtifactRef": "artifact://governance/TASK-mxad1y9p-6aa0",
+      "status": "COMPLETED",
+      "startedAt": "2026-12-05T12:00:15.038Z",
+      "endedAt": "2026-12-05T12:00:15.038Z",
       "error": ""
     }
   ],
@@ -26321,6 +27012,2421 @@
       "decision": "REVIEW",
       "policy": "P1_DETERMINISTIC_GATE",
       "createdAt": "2026-12-05T06:00:09.012Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-01-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-01",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "PASS",
+          "detail": "有测试层/脚本",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 3,
+        "failed": 7,
+        "mandatoryFailed": 5
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-02-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-02",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "PASS",
+          "detail": "完整",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "PASS",
+          "detail": "qa/test-cases/module-01-exposure-test-points-v2.md#M01-TP-02; client/src/view/config/ExposureOverviewPage.vue applyScope()",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "PASS",
+          "detail": "3 步",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "PASS",
+          "detail": "有预期和断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "PASS",
+          "detail": "有非代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "PASS",
+          "detail": "riskLevel=HIGH",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "PASS",
+          "detail": "2 组",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "PASS",
+          "detail": "有测试层/脚本",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "mandatoryFailed": 0
+      },
+      "decision": "CANDIDATE",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-03-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-03",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-04-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-04",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "PASS",
+          "detail": "有测试层/脚本",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 3,
+        "failed": 7,
+        "mandatoryFailed": 5
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-05-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-05",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-06-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-06",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-07-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-07",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-08-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-08",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-10-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-10",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-18-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-18",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-11-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-11",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-12-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-12",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-13-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-13",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-14-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-14",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-15-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-15",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-16-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-16",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-CASE-M01-TC-17-mxad1y9p",
+      "targetType": "case",
+      "targetId": "M01-TC-17",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, riskLevel, testpointIds, preconditions, testData, steps, expectedResults, assertions, testLayers, evidenceRequirements, businessReferences",
+          "mandatory": true
+        },
+        {
+          "id": "accuracy",
+          "label": "业务/监管依据明确",
+          "status": "FAIL",
+          "detail": "缺业务依据",
+          "mandatory": false
+        },
+        {
+          "id": "executability",
+          "label": "步骤可执行",
+          "status": "FAIL",
+          "detail": "缺步骤",
+          "mandatory": true
+        },
+        {
+          "id": "verifiability",
+          "label": "预期/断言可验证",
+          "status": "FAIL",
+          "detail": "缺预期或断言",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求与测试点",
+          "status": "FAIL",
+          "detail": "缺需求/TP 关联",
+          "mandatory": true
+        },
+        {
+          "id": "independence",
+          "label": "预期不依赖被测代码",
+          "status": "FAIL",
+          "detail": "仅有代码依据",
+          "mandatory": true
+        },
+        {
+          "id": "deduplication",
+          "label": "同模块无完全重名",
+          "status": "PASS",
+          "detail": "无同名",
+          "mandatory": false
+        },
+        {
+          "id": "risk-coverage",
+          "label": "风险等级与异常场景",
+          "status": "FAIL",
+          "detail": "缺风险等级",
+          "mandatory": false
+        },
+        {
+          "id": "data-validity",
+          "label": "测试数据可用",
+          "status": "FAIL",
+          "detail": "缺测试数据",
+          "mandatory": true
+        },
+        {
+          "id": "automation-feasibility",
+          "label": "可映射自动化层",
+          "status": "FAIL",
+          "detail": "缺测试层",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 10,
+        "passed": 1,
+        "failed": 9,
+        "mandatoryFailed": 6
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-01-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-01",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-02-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-02",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "PASS",
+          "detail": "完整",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "PASS",
+          "detail": "qa/test-cases/module-01-exposure-test-points-v2.md#M01-TP-02; client/src/view/config/ExposureOverviewPage.vue applyScope()",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "PASS",
+          "detail": "D03",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "PASS",
+          "detail": "已填写",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "mandatoryFailed": 0
+      },
+      "decision": "CANDIDATE",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-03-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-03",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-04-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-04",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-05-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-05",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-06-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-06",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-07-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-07",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-08-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-08",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-09-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-09",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-10-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-10",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-11-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-11",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-12-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-12",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-13-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-13",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-14-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-14",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-15-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-15",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-16-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-16",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-17-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-17",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
+    },
+    {
+      "gateId": "GATE-TP-M01-TP-18-mxad1y9p",
+      "targetType": "testpoint",
+      "targetId": "M01-TP-18",
+      "module": "M01",
+      "checks": [
+        {
+          "id": "completeness",
+          "label": "必要字段完整",
+          "status": "FAIL",
+          "detail": "缺：objective, scenario, riskLevel, sourceEvidence, dimension, expectedCoverage",
+          "mandatory": true
+        },
+        {
+          "id": "traceability",
+          "label": "关联需求",
+          "status": "PASS",
+          "detail": "已关联",
+          "mandatory": true
+        },
+        {
+          "id": "evidence",
+          "label": "来源证据",
+          "status": "FAIL",
+          "detail": "缺来源证据",
+          "mandatory": false
+        },
+        {
+          "id": "dimension",
+          "label": "维度明确",
+          "status": "FAIL",
+          "detail": "BUSINESS_FLOW",
+          "mandatory": false
+        },
+        {
+          "id": "coverage",
+          "label": "预期覆盖",
+          "status": "FAIL",
+          "detail": "缺预期覆盖",
+          "mandatory": false
+        }
+      ],
+      "summary": {
+        "total": 5,
+        "passed": 1,
+        "failed": 4,
+        "mandatoryFailed": 1
+      },
+      "decision": "REVIEW",
+      "policy": "P1_DETERMINISTIC_GATE",
+      "createdAt": "2026-12-05T12:00:15.037Z"
     }
   ],
   "baselines": [
@@ -26509,10 +29615,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-01-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-01-mxa06uyb",
+      "lastGateId": "GATE-CASE-M01-TC-01-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26539,10 +29645,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-03-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-03-mxa06uyb",
+      "lastGateId": "GATE-CASE-M01-TC-03-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26567,10 +29673,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-04-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-04-mxa06uyb",
+      "lastGateId": "GATE-CASE-M01-TC-04-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26597,10 +29703,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-05-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-05-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-05-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26627,10 +29733,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-06-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-06-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-06-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26657,10 +29763,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-07-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-07-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-07-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26687,10 +29793,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-08-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-08-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-08-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26717,10 +29823,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-10-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-10-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-10-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26747,10 +29853,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-18-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-18-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-18-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26777,10 +29883,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-11-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-11-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-11-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26807,10 +29913,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-12-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-12-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-12-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26837,10 +29943,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-13-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-13-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-13-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26867,10 +29973,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-14-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-14-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-14-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26897,10 +30003,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-15-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-15-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-15-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26927,10 +30033,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-16-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-16-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-16-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26957,10 +30063,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-CASE-M01-TC-17-mx8jy1kw",
-      "lastGateId": "GATE-CASE-M01-TC-17-mxa06uyc",
+      "lastGateId": "GATE-CASE-M01-TC-17-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -26982,10 +30088,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-01-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-01-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-01-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27007,10 +30113,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-03-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-03-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-03-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27032,10 +30138,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-04-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-04-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-04-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27057,10 +30163,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-05-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-05-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-05-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27082,10 +30188,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-06-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-06-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-06-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27107,10 +30213,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-07-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-07-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-07-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27132,10 +30238,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-08-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-08-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-08-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27157,10 +30263,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-09-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-09-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-09-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27182,10 +30288,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-10-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-10-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-10-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27207,10 +30313,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-11-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-11-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-11-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27232,10 +30338,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-12-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-12-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-12-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27257,10 +30363,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-13-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-13-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-13-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27282,10 +30388,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-14-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-14-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-14-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27307,10 +30413,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-15-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-15-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-15-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27332,10 +30438,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-16-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-16-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-16-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27357,10 +30463,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-17-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-17-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-17-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     },
@@ -27382,10 +30488,10 @@
       "status": "OPEN",
       "owner": "agent",
       "sourceGateId": "GATE-TP-M01-TP-18-mx8jy1kw",
-      "lastGateId": "GATE-TP-M01-TP-18-mxa06uyc",
+      "lastGateId": "GATE-TP-M01-TP-18-mxad1y9p",
       "version": 1,
       "createdAt": "2026-12-04T06:05:49.012Z",
-      "updatedAt": "2026-12-05T06:00:09.013Z",
+      "updatedAt": "2026-12-05T12:00:15.038Z",
       "closedAt": "",
       "resolution": ""
     }
@@ -29534,6 +32640,985 @@
       "startedAt": "2026-12-05T10:29:09.617Z",
       "finishedAt": "2026-12-05T10:29:14.888Z",
       "confirmRequired": true
+    },
+    {
+      "requestId": "TR-mxad5h2i-410d",
+      "prompt": "资本充足率计算的测试方案",
+      "module": "M05",
+      "intent": "RULE",
+      "status": "PLAN_READY",
+      "executionStatus": "NOT_STARTED",
+      "plan": {
+        "module": "M05",
+        "intent": "RULE",
+        "goal": "验证业务规则与边界条件",
+        "scope": {
+          "cases": 0,
+          "approvedCases": 0,
+          "automatedCases": 0,
+          "selectedCases": [],
+          "baselineId": "",
+          "outsideBaseline": 0
+        },
+        "steps": [
+          "识别测试对象与业务范围",
+          "匹配需求、测试点、案例和正式版本",
+          "生成测试方案与测试数据建议",
+          "检查 QA 环境与执行条件",
+          "按授权执行日常检查或正式测试",
+          "分析结果并生成证据与报告"
+        ],
+        "notes": "当前模块没有正式版本，不能开展正式执行；请先生成待确认版本并完成本人批准。"
+      },
+      "createdAt": "2026-12-05T12:02:59.370Z",
+      "createdBy": "user"
     }
-  ]
+  ],
+  "qaTasks": [
+    {
+      "taskId": "QAT-20261205-0001",
+      "title": "测试 M01 监管规则配置模块：执行日常检查批次",
+      "goal": "测试 M01 监管规则配置模块：执行日常检查批次",
+      "module": "M01",
+      "intent": "FUNCTION",
+      "candidateId": "CAND-e116fe191fa6",
+      "appSha": "e116fe191fa648f14166a9e8fb520fd11f377434",
+      "appBranch": "RWATerry",
+      "harnessSha": "e116fe191fa648f14166a9e8fb520fd11f377434",
+      "harnessHash": "",
+      "worktree": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa",
+      "environment": {
+        "web": "http://127.0.0.1:5174",
+        "api": "http://127.0.0.1:8781/api",
+        "agent": "http://127.0.0.1:8767",
+        "database": "rwa_qa",
+        "runtimeRoot": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/.runtime"
+      },
+      "autonomyLevel": "A0",
+      "status": "CLOSED",
+      "plan": {
+        "module": "M01",
+        "mode": "daily",
+        "level": "A0",
+        "baselineId": "BASE-APR-mx8nl3n0-3aef",
+        "selected": [
+          {
+            "caseId": "M01-TC-01",
+            "title": "四视图加载与切换",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          },
+          {
+            "caseId": "M01-TC-04",
+            "title": "分类规则的结构化呈现",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          }
+        ],
+        "excluded": [
+          {
+            "caseId": "M01-TC-02",
+            "title": "缺版本号/空版本号时自动补全并提示",
+            "reason": "已进入正式版本，应由正式批次执行"
+          },
+          {
+            "caseId": "M01-TC-03",
+            "title": "非法版本与非法辖区",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-05",
+            "title": "风险权重的三种渲染",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-06",
+            "title": "节点详情抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-07",
+            "title": "参数表抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-08",
+            "title": "名单抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-10",
+            "title": "视图交互不产生写操作",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-18",
+            "title": "无文档版本的降级",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-11",
+            "title": "校验能发现问题且不写库",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-12",
+            "title": "保存后接口与页面都看到新内容",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-13",
+            "title": "已发布版本拒绝写入",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-14",
+            "title": "乐观锁：旧修订号被拒绝",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-15",
+            "title": "缓存：写前一致、写后立即失效",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-16",
+            "title": "参数表与名单的引用完整性",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-17",
+            "title": "兜底规则存在但图形视图不渲染",
+            "reason": "尚未确认"
+          }
+        ],
+        "coverage": {
+          "testpoints": 18,
+          "covered": 2,
+          "missing": 16
+        },
+        "counts": {
+          "total": 17,
+          "confirmed": 3,
+          "automated": 3,
+          "baselineCovered": 1
+        },
+        "generatedAt": "2026-12-05T12:14:35.805Z"
+      },
+      "execution": {
+        "runIds": [
+          "RUN-20261205121435-M01-TC-01",
+          "RUN-20261205121439-M01-TC-04"
+        ],
+        "counts": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "blocked": 0,
+          "notVerified": 0
+        }
+      },
+      "fingerprintStart": {
+        "appSha": "e116fe191fa648f14166a9e8fb520fd11f377434",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "e7782803b21521537ea8965222c5b22ed384b6c727920a2c33f0bf84e92e4b10",
+        "recordedAt": "2026-12-05T12:14:34.052Z"
+      },
+      "fingerprintEnd": {
+        "appSha": "e116fe191fa648f14166a9e8fb520fd11f377434",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "e7782803b21521537ea8965222c5b22ed384b6c727920a2c33f0bf84e92e4b10",
+        "recordedAt": "2026-12-05T12:14:41.261Z"
+      },
+      "session": null,
+      "budget": {
+        "maxUsd": 3,
+        "usedUsd": 0
+      },
+      "approvals": [],
+      "approvalTokens": {},
+      "defects": [],
+      "regressionOf": "",
+      "evidenceDir": "qa/reports/agent-tasks/QAT-20261205-0001",
+      "conclusion": {
+        "state": "PASS",
+        "formal": false,
+        "summary": "未覆盖测试点 16 个；排除案例 15 个（原因见计划）"
+      },
+      "createdAt": "2026-12-05T12:10:37.804Z",
+      "startedAt": "2026-12-05T12:14:35.806Z",
+      "finishedAt": "2026-12-05T12:14:41.261Z"
+    },
+    {
+      "taskId": "QAT-20261205-0002",
+      "title": "测试 M01 监管规则配置模块：QA Claude Code 自主执行日常检查",
+      "goal": "测试 M01 监管规则配置模块：QA Claude Code 自主执行日常检查",
+      "module": "M01",
+      "intent": "FUNCTION",
+      "candidateId": "CAND-55b177a107cb",
+      "appSha": "55b177a107cba8096d709b40a55400a722ff8abd",
+      "appBranch": "RWATerry",
+      "harnessSha": "55b177a107cba8096d709b40a55400a722ff8abd",
+      "harnessHash": "",
+      "worktree": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa",
+      "environment": {
+        "web": "http://127.0.0.1:5174",
+        "api": "http://127.0.0.1:8781/api",
+        "agent": "http://127.0.0.1:8767",
+        "database": "rwa_qa",
+        "runtimeRoot": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/.runtime"
+      },
+      "autonomyLevel": "A0",
+      "status": "CLOSED",
+      "plan": {
+        "module": "M01",
+        "mode": "daily",
+        "level": "A0",
+        "baselineId": "BASE-APR-mx8nl3n0-3aef",
+        "selected": [
+          {
+            "caseId": "M01-TC-01",
+            "title": "四视图加载与切换",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          },
+          {
+            "caseId": "M01-TC-04",
+            "title": "分类规则的结构化呈现",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          }
+        ],
+        "excluded": [
+          {
+            "caseId": "M01-TC-02",
+            "title": "缺版本号/空版本号时自动补全并提示",
+            "reason": "已进入正式版本，应由正式批次执行"
+          },
+          {
+            "caseId": "M01-TC-03",
+            "title": "非法版本与非法辖区",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-05",
+            "title": "风险权重的三种渲染",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-06",
+            "title": "节点详情抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-07",
+            "title": "参数表抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-08",
+            "title": "名单抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-10",
+            "title": "视图交互不产生写操作",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-18",
+            "title": "无文档版本的降级",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-11",
+            "title": "校验能发现问题且不写库",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-12",
+            "title": "保存后接口与页面都看到新内容",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-13",
+            "title": "已发布版本拒绝写入",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-14",
+            "title": "乐观锁：旧修订号被拒绝",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-15",
+            "title": "缓存：写前一致、写后立即失效",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-16",
+            "title": "参数表与名单的引用完整性",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-17",
+            "title": "兜底规则存在但图形视图不渲染",
+            "reason": "尚未确认"
+          }
+        ],
+        "coverage": {
+          "testpoints": 18,
+          "covered": 2,
+          "missing": 16
+        },
+        "counts": {
+          "total": 17,
+          "confirmed": 3,
+          "automated": 3,
+          "baselineCovered": 1
+        },
+        "generatedAt": "2026-12-05T12:18:36.582Z"
+      },
+      "execution": {
+        "runIds": [
+          "RUN-20261205121853-M01-TC-01",
+          "RUN-20261205121902-M01-TC-04"
+        ],
+        "counts": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "blocked": 0,
+          "notVerified": 0
+        }
+      },
+      "fingerprintStart": {
+        "appSha": "55b177a107cba8096d709b40a55400a722ff8abd",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "91802b994d6c2846d9efcfcaaa7ce3bc4b085f4cfcdbccd287209f044ddaecb6",
+        "recordedAt": "2026-12-05T12:18:36.325Z"
+      },
+      "fingerprintEnd": {
+        "appSha": "55b177a107cba8096d709b40a55400a722ff8abd",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "91802b994d6c2846d9efcfcaaa7ce3bc4b085f4cfcdbccd287209f044ddaecb6",
+        "recordedAt": "2026-12-05T12:26:31.543Z"
+      },
+      "session": {
+        "sessionId": "877ff0ee-5eda-4063-b186-716839b9c91e",
+        "pid": 0,
+        "startedAt": "2026-12-05T12:18:36.583Z",
+        "endedAt": "2026-12-05T12:26:31.544Z",
+        "turns": 51,
+        "costUsd": 2.4572119999999993,
+        "exitCode": 0,
+        "timedOut": false
+      },
+      "budget": {
+        "maxUsd": 3,
+        "usedUsd": 2.4572119999999993
+      },
+      "approvals": [],
+      "approvalTokens": {},
+      "defects": [],
+      "regressionOf": "",
+      "evidenceDir": "qa/reports/agent-tasks/QAT-20261205-0002",
+      "conclusion": {
+        "state": "PASS",
+        "formal": false,
+        "summary": "未覆盖测试点 16 个；排除案例 15 个（原因见计划）"
+      },
+      "createdAt": "2026-12-05T12:17:59.359Z",
+      "startedAt": "2026-12-05T12:18:36.583Z",
+      "finishedAt": "2026-12-05T12:26:31.544Z"
+    },
+    {
+      "taskId": "QAT-20261205-0003",
+      "title": "测试 M01 监管规则配置模块：验证证据目录权限修复后的自主执行",
+      "goal": "测试 M01 监管规则配置模块：验证证据目录权限修复后的自主执行",
+      "module": "M01",
+      "intent": "FUNCTION",
+      "candidateId": "CAND-6dd2afbcf1b7",
+      "appSha": "6dd2afbcf1b7b51998b76f0b777f696c517c388e",
+      "appBranch": "RWATerry",
+      "harnessSha": "6dd2afbcf1b7b51998b76f0b777f696c517c388e",
+      "harnessHash": "",
+      "worktree": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa",
+      "environment": {
+        "web": "http://127.0.0.1:5174",
+        "api": "http://127.0.0.1:8781/api",
+        "agent": "http://127.0.0.1:8767",
+        "database": "rwa_qa",
+        "runtimeRoot": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/.runtime"
+      },
+      "autonomyLevel": "A0",
+      "status": "CLOSED",
+      "plan": {
+        "module": "M01",
+        "mode": "daily",
+        "level": "A0",
+        "baselineId": "BASE-APR-mx8nl3n0-3aef",
+        "selected": [
+          {
+            "caseId": "M01-TC-01",
+            "title": "四视图加载与切换",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          },
+          {
+            "caseId": "M01-TC-04",
+            "title": "分类规则的结构化呈现",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          }
+        ],
+        "excluded": [
+          {
+            "caseId": "M01-TC-02",
+            "title": "缺版本号/空版本号时自动补全并提示",
+            "reason": "已进入正式版本，应由正式批次执行"
+          },
+          {
+            "caseId": "M01-TC-03",
+            "title": "非法版本与非法辖区",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-05",
+            "title": "风险权重的三种渲染",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-06",
+            "title": "节点详情抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-07",
+            "title": "参数表抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-08",
+            "title": "名单抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-10",
+            "title": "视图交互不产生写操作",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-18",
+            "title": "无文档版本的降级",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-11",
+            "title": "校验能发现问题且不写库",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-12",
+            "title": "保存后接口与页面都看到新内容",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-13",
+            "title": "已发布版本拒绝写入",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-14",
+            "title": "乐观锁：旧修订号被拒绝",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-15",
+            "title": "缓存：写前一致、写后立即失效",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-16",
+            "title": "参数表与名单的引用完整性",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-17",
+            "title": "兜底规则存在但图形视图不渲染",
+            "reason": "尚未确认"
+          }
+        ],
+        "coverage": {
+          "testpoints": 18,
+          "covered": 2,
+          "missing": 16
+        },
+        "counts": {
+          "total": 17,
+          "confirmed": 3,
+          "automated": 3,
+          "baselineCovered": 1
+        },
+        "generatedAt": "2026-12-05T12:29:40.365Z"
+      },
+      "execution": {
+        "runIds": [
+          "RUN-20261205122951-M01-TC-01",
+          "RUN-20261205122957-M01-TC-04"
+        ],
+        "counts": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "blocked": 0,
+          "notVerified": 0
+        }
+      },
+      "fingerprintStart": {
+        "appSha": "6dd2afbcf1b7b51998b76f0b777f696c517c388e",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "91802b994d6c2846d9efcfcaaa7ce3bc4b085f4cfcdbccd287209f044ddaecb6",
+        "recordedAt": "2026-12-05T12:29:40.154Z"
+      },
+      "fingerprintEnd": {
+        "appSha": "6dd2afbcf1b7b51998b76f0b777f696c517c388e",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "91802b994d6c2846d9efcfcaaa7ce3bc4b085f4cfcdbccd287209f044ddaecb6",
+        "recordedAt": "2026-12-05T12:35:51.696Z"
+      },
+      "session": {
+        "sessionId": "2f9d68cd-5a54-48a6-9041-79c090a88fd0",
+        "pid": 0,
+        "startedAt": "2026-12-05T12:29:40.366Z",
+        "endedAt": "2026-12-05T12:35:51.697Z",
+        "turns": 53,
+        "costUsd": 2.0766839999999998,
+        "exitCode": 0,
+        "timedOut": false
+      },
+      "budget": {
+        "maxUsd": 3,
+        "usedUsd": 2.0766839999999998
+      },
+      "approvals": [],
+      "approvalTokens": {},
+      "defects": [],
+      "regressionOf": "",
+      "evidenceDir": "qa/reports/agent-tasks/QAT-20261205-0003",
+      "conclusion": {
+        "state": "PASS",
+        "formal": false,
+        "summary": "未覆盖测试点 16 个；排除案例 15 个（原因见计划）"
+      },
+      "createdAt": "2026-12-05T12:28:57.735Z",
+      "startedAt": "2026-12-05T12:29:40.366Z",
+      "finishedAt": "2026-12-05T12:35:51.697Z"
+    },
+    {
+      "taskId": "QAT-20261205-0004",
+      "title": "测试 M01 监管规则配置模块：验证相对路径证据写入",
+      "goal": "测试 M01 监管规则配置模块：验证相对路径证据写入",
+      "module": "M01",
+      "intent": "FUNCTION",
+      "candidateId": "CAND-3eaae6ac7a0b",
+      "appSha": "3eaae6ac7a0b676bae216c6f683b6c09f4d4a93e",
+      "appBranch": "RWATerry",
+      "harnessSha": "3eaae6ac7a0b676bae216c6f683b6c09f4d4a93e",
+      "harnessHash": "",
+      "worktree": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa",
+      "environment": {
+        "web": "http://127.0.0.1:5174",
+        "api": "http://127.0.0.1:8781/api",
+        "agent": "http://127.0.0.1:8767",
+        "database": "rwa_qa",
+        "runtimeRoot": "/Users/tlliu/Desktop/代码项目/rwa-agent-qa/qa/.runtime"
+      },
+      "autonomyLevel": "A0",
+      "status": "CLOSED",
+      "plan": {
+        "module": "M01",
+        "mode": "daily",
+        "level": "A0",
+        "baselineId": "BASE-APR-mx8nl3n0-3aef",
+        "selected": [
+          {
+            "caseId": "M01-TC-01",
+            "title": "四视图加载与切换",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          },
+          {
+            "caseId": "M01-TC-04",
+            "title": "分类规则的结构化呈现",
+            "caseVersion": 1,
+            "riskLevel": "",
+            "formal": false,
+            "reason": "日常检查",
+            "automation": "qa/tests/e2e/module01-exposure.spec.js"
+          }
+        ],
+        "excluded": [
+          {
+            "caseId": "M01-TC-02",
+            "title": "缺版本号/空版本号时自动补全并提示",
+            "reason": "已进入正式版本，应由正式批次执行"
+          },
+          {
+            "caseId": "M01-TC-03",
+            "title": "非法版本与非法辖区",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-05",
+            "title": "风险权重的三种渲染",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-06",
+            "title": "节点详情抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-07",
+            "title": "参数表抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-08",
+            "title": "名单抽屉",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-10",
+            "title": "视图交互不产生写操作",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-18",
+            "title": "无文档版本的降级",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-11",
+            "title": "校验能发现问题且不写库",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-12",
+            "title": "保存后接口与页面都看到新内容",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-13",
+            "title": "已发布版本拒绝写入",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-14",
+            "title": "乐观锁：旧修订号被拒绝",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-15",
+            "title": "缓存：写前一致、写后立即失效",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-16",
+            "title": "参数表与名单的引用完整性",
+            "reason": "尚未确认"
+          },
+          {
+            "caseId": "M01-TC-17",
+            "title": "兜底规则存在但图形视图不渲染",
+            "reason": "尚未确认"
+          }
+        ],
+        "coverage": {
+          "testpoints": 18,
+          "covered": 2,
+          "missing": 16
+        },
+        "counts": {
+          "total": 17,
+          "confirmed": 3,
+          "automated": 3,
+          "baselineCovered": 1
+        },
+        "generatedAt": "2026-12-05T12:38:53.996Z"
+      },
+      "execution": {
+        "runIds": [
+          "RUN-20261205123908-M01-TC-01",
+          "RUN-20261205123915-M01-TC-04"
+        ],
+        "counts": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "blocked": 0,
+          "notVerified": 0
+        }
+      },
+      "fingerprintStart": {
+        "appSha": "3eaae6ac7a0b676bae216c6f683b6c09f4d4a93e",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "91802b994d6c2846d9efcfcaaa7ce3bc4b085f4cfcdbccd287209f044ddaecb6",
+        "recordedAt": "2026-12-05T12:38:53.784Z"
+      },
+      "fingerprintEnd": {
+        "appSha": "3eaae6ac7a0b676bae216c6f683b6c09f4d4a93e",
+        "branch": "HEAD",
+        "detached": true,
+        "dirty": false,
+        "dirtyPaths": [],
+        "businessTreeHash": "91802b994d6c2846d9efcfcaaa7ce3bc4b085f4cfcdbccd287209f044ddaecb6",
+        "recordedAt": "2026-12-05T12:46:39.158Z"
+      },
+      "session": {
+        "sessionId": "0e869bac-f3fe-48b3-ba0c-e307ea025067",
+        "pid": 0,
+        "startedAt": "2026-12-05T12:38:53.997Z",
+        "endedAt": "2026-12-05T12:46:39.159Z",
+        "turns": 56,
+        "costUsd": 2.8546300000000002,
+        "exitCode": 0,
+        "timedOut": false
+      },
+      "budget": {
+        "maxUsd": 3,
+        "usedUsd": 2.8546300000000002
+      },
+      "approvals": [],
+      "approvalTokens": {},
+      "defects": [],
+      "regressionOf": "",
+      "evidenceDir": "qa/reports/agent-tasks/QAT-20261205-0004",
+      "conclusion": {
+        "state": "PASS",
+        "formal": false,
+        "summary": "未覆盖测试点 16 个；排除案例 15 个（原因见计划）"
+      },
+      "createdAt": "2026-12-05T12:38:53.493Z",
+      "startedAt": "2026-12-05T12:38:53.997Z",
+      "finishedAt": "2026-12-05T12:46:39.159Z"
+    }
+  ],
+  "qaTaskEvents": [
+    {
+      "eventId": "QATE-mxadfass-936b",
+      "taskId": "QAT-20261205-0001",
+      "at": "2026-12-05T12:10:37.804Z",
+      "phase": "CREATED",
+      "type": "STATE",
+      "message": "任务创建：测试 M01 监管规则配置模块：执行日常检查批次",
+      "actor": "user",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadiwdh-f6c8",
+      "taskId": "QAT-20261205-0001",
+      "at": "2026-12-05T12:13:25.733Z",
+      "phase": "PRECHECK",
+      "type": "STATE",
+      "message": "开始前置检查",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadkcvx-707e",
+      "taskId": "QAT-20261205-0001",
+      "at": "2026-12-05T12:14:33.789Z",
+      "phase": "PRECHECK",
+      "type": "STATE",
+      "message": "开始前置检查",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadkeg7-438d",
+      "taskId": "QAT-20261205-0001",
+      "at": "2026-12-05T12:14:35.815Z",
+      "phase": "RUNNING",
+      "type": "STATE",
+      "message": "栈就绪，开始执行",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadkinq-8524",
+      "taskId": "QAT-20261205-0001",
+      "at": "2026-12-05T12:14:41.270Z",
+      "phase": "CLOSED",
+      "type": "STATE",
+      "message": "执行完成：PASS",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadori7-202c",
+      "taskId": "QAT-20261205-0002",
+      "at": "2026-12-05T12:17:59.359Z",
+      "phase": "CREATED",
+      "type": "STATE",
+      "message": "任务创建：测试 M01 监管规则配置模块：QA Claude Code 自主执行日常检查",
+      "actor": "user",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadpjot-3cd4",
+      "taskId": "QAT-20261205-0002",
+      "at": "2026-12-05T12:18:35.885Z",
+      "phase": "PRECHECK",
+      "type": "STATE",
+      "message": "开始前置检查",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadpk8g-8e74",
+      "taskId": "QAT-20261205-0002",
+      "at": "2026-12-05T12:18:36.592Z",
+      "phase": "RUNNING",
+      "type": "STATE",
+      "message": "栈就绪，开始执行",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxadzqpu-c087",
+      "taskId": "QAT-20261205-0002",
+      "at": "2026-12-05T12:26:31.554Z",
+      "phase": "CLOSED",
+      "type": "STATE",
+      "message": "执行完成：PASS",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxae2vif-8fcc",
+      "taskId": "QAT-20261205-0003",
+      "at": "2026-12-05T12:28:57.735Z",
+      "phase": "CREATED",
+      "type": "STATE",
+      "message": "任务创建：测试 M01 监管规则配置模块：验证证据目录权限修复后的自主执行",
+      "actor": "user",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxae3s36-10e5",
+      "taskId": "QAT-20261205-0003",
+      "at": "2026-12-05T12:29:39.954Z",
+      "phase": "PRECHECK",
+      "type": "STATE",
+      "message": "开始前置检查",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxae3set-674c",
+      "taskId": "QAT-20261205-0003",
+      "at": "2026-12-05T12:29:40.373Z",
+      "phase": "RUNNING",
+      "type": "STATE",
+      "message": "栈就绪，开始执行",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxaebqxn-dc25",
+      "taskId": "QAT-20261205-0003",
+      "at": "2026-12-05T12:35:51.707Z",
+      "phase": "CLOSED",
+      "type": "STATE",
+      "message": "执行完成：PASS",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxaefn79-9e7e",
+      "taskId": "QAT-20261205-0004",
+      "at": "2026-12-05T12:38:53.493Z",
+      "phase": "CREATED",
+      "type": "STATE",
+      "message": "任务创建：测试 M01 监管规则配置模块：验证相对路径证据写入",
+      "actor": "user",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxaefn9z-3a98",
+      "taskId": "QAT-20261205-0004",
+      "at": "2026-12-05T12:38:53.591Z",
+      "phase": "PRECHECK",
+      "type": "STATE",
+      "message": "开始前置检查",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxaefnll-13d4",
+      "taskId": "QAT-20261205-0004",
+      "at": "2026-12-05T12:38:54.009Z",
+      "phase": "RUNNING",
+      "type": "STATE",
+      "message": "栈就绪，开始执行",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    },
+    {
+      "eventId": "QATE-mxaepmip-bb52",
+      "taskId": "QAT-20261205-0004",
+      "at": "2026-12-05T12:46:39.169Z",
+      "phase": "CLOSED",
+      "type": "STATE",
+      "message": "执行完成：PASS",
+      "actor": "orchestrator",
+      "evidenceRef": ""
+    }
+  ],
+  "defects": [],
+  "orchestratorSchemaVersion": 5
 }

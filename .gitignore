@@ -24,4 +24,7 @@ docker/app.env
 docker/mysql.env
 docker/model.env
 release/
-docs/
+docs
+
+# 根目录下由脚本生成的隔离快照
+reports/

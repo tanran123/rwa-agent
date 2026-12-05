@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 
-export function git(args, { cwd, allowFail = false, timeout = 30000 } = {}) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', timeout })
+export function git(args, { cwd, allowFail = false, timeout = 30000, env = {} } = {}) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', timeout, env: { ...process.env, ...env } })
   if (result.error) {
     if (allowFail) return { ok: false, status: -1, stdout: '', stderr: String(result.error.message) }
     throw new Error('git ' + args.join(' ') + ' 失败：' + result.error.message)

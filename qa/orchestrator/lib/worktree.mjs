@@ -11,6 +11,7 @@ const DEPENDENCIES = [
   'qa/plugin/node_modules',
   '.venv',
   'qa/.venv-qa',
+  'docs',
 ]
 
 const CLEAN_EXCLUDES = [
@@ -85,12 +86,14 @@ export function ensureWorktree({ root, sha, target = qaWorktreePath(root), log =
     const known = listWorktrees(root).some((item) => path.resolve(item.path) === path.resolve(target))
     if (!known) throw new Error('目标目录存在但不是本仓库的 worktree：' + target)
     log('重置 Worktree 到 ' + sha)
-    git(['checkout', '--detach', sha], { cwd: target })
-    git(['reset', '--hard'], { cwd: target })
     const excludes = CLEAN_EXCLUDES.flatMap((item) => ['-e', item])
+    // 先清理上一轮遗留的未跟踪文件，否则 checkout 会被 reports/isolation.json 之类挡住。
     git(['clean', '-ffd', ...excludes], { cwd: target })
+    git(['checkout', '-f', '--detach', sha], { cwd: target })
+    git(['reset', '--hard'], { cwd: target })
   }
   const created = ensureDependencies(target, root)
+  if (linkAgentTasks(target, root)) created.push('qa/reports/agent-tasks')
   if (created.length) log('创建依赖软链：' + created.join(', '))
   return { path: target, sha, dependencies: created }
 }
@@ -107,4 +110,31 @@ export function worktreeStatus(root, target = qaWorktreePath(root)) {
   const known = listWorktrees(root).find((item) => path.resolve(item.path) === path.resolve(target))
   if (!known) return { exists: false, path: target }
   return { exists: true, path: target, head: known.head, branch: known.branch || '', detached: Boolean(known.detached) }
+}
+
+/** 让 QA 会话的 qa/reports/agent-tasks 指向主工作区，避免证据目录在项目外导致写入被拒。 */
+function linkAgentTasks(worktree, root) {
+  const source = path.join(root, 'qa', 'reports', 'agent-tasks')
+  const target = path.join(worktree, 'qa', 'reports', 'agent-tasks')
+  fs.mkdirSync(source, { recursive: true })
+  try {
+    const stat = fs.lstatSync(target)
+    if (stat.isSymbolicLink()) {
+      const current = fs.readlinkSync(target)
+      if (path.resolve(path.dirname(target), current) === path.resolve(source)) return false
+      fs.unlinkSync(target)
+    } else if (stat.isDirectory()) {
+      for (const name of fs.readdirSync(target)) {
+        const from = path.join(target, name)
+        const to = path.join(source, name)
+        if (!fs.existsSync(to)) fs.cpSync(from, to, { recursive: true })
+      }
+      fs.rmSync(target, { recursive: true, force: true })
+    }
+  } catch {
+    // 目标不存在，直接建软链
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true })
+  fs.symlinkSync(source, target, 'dir')
+  return true
 }

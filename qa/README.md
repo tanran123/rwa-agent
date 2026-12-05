@@ -176,6 +176,22 @@ QA_GROUP=OBLIGOR_PROFILE
 - 三方 SSE 解析器均按 `\n\n` 切帧；若上游改发连续 CRLF 帧，多帧会被并成一帧（已在夹具中记录）。
 - `collect-logs.mjs` 未接入 `run-all`，落盘不脱敏，使用前请自行确认日志内容。
 
+## 双 Claude Code 协同层（Phase 1/2）
+
+```text
+qa/claude/        QA Claude Code 角色、7 Agent、9 Skill、权限与 Hook
+qa/orchestrator/  任务编排器：Worktree、指纹、计划、执行、报告、缺陷、回归
+qa/handoff/       缺陷移交给开发 Claude Code
+qa/drafts/        QA 生成的案例/脚本草案
+qa/oracle/        独立计算基准（占位，Phase 4）
+```
+
+```bash
+node qa/orchestrator/cli.mjs doctor
+node qa/orchestrator/cli.mjs task create --goal "测试 M01 监管规则配置模块" --module M01 --snapshot --autonomy A0
+node qa/orchestrator/cli.mjs task start <taskId> --engine deterministic
+```
+
 ## 约束
 
 - 不将生产库 `rwa` 作为 QA 库；
