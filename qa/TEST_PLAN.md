@@ -12,6 +12,7 @@
 | 登录/权限 | 真实登录（测试库） | `login.spec.js` | **BLOCKED**（`QA_LOGIN_TESTS` 未开） |
 | 主要页面 | `/versions`、`/product-config` 带数据锚点 | `navigation.spec.js` | 已实现，**待 QA 栈实跑** |
 | 主要页面 | `/exposure-config`、`/tasks`、`/liquidity-config` | `navigation.spec.js` | 仅冒烟，**未验证数据**（无稳定锚点） |
+| 版本管理（`/versions`） | 标题/汇总/地区筛选/搜索/空态/新建入口/维护入口 | `versions.spec.js` | **PASS**（5/5，QA 栈实跑） |
 | 分组生成向导 | 计划、决策表、筛选前后提案不变 | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | 分组生成向导 | 等待态与停止入口（真实触发流式请求） | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | CAR 计算 | 计量向导、分类、权重、EAD、CRM、批次 | 未实现 | NOT_VERIFIED（本阶段不扩展） |
