@@ -215,6 +215,16 @@ test.describe("模块 01 敞口划分 · 只读", () => {
     expect(writes, "视图交互不应产生写请求：" + writes.join(" ; ")).toEqual([]);
   });
 
+  test("TC-20 表达式型风险权重不应显示原始表达式（已知缺陷 OBS-M01-01）", async ({ page }) => {
+    test.fail(true, "OBS-M01-01：RW190 仍显示 $context.retail_rw.risk_weight%");
+    await gotoPano(page);
+    await nodeChip(page, "RW190").click();
+    const drawer = page.locator(".drawer");
+    await expect(drawer).toBeVisible({ timeout: 10_000 });
+    await expect(drawer).not.toContainText("$context");
+    await expect(drawer).toContainText("人工复核");
+  });
+
   test("TC-18 无文档版本的降级提示", async ({ page }) => {
     await page.goto("/exposure-config?jurisdiction=CN&version=CN-SA-2026.1");
 
