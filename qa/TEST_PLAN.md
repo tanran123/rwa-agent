@@ -26,7 +26,7 @@
 | 敞口划分半配置（`/exposure-config`） | 只有分类没有权重 | `module01-exposure-gaps.spec.js` | **1 PASS**（需 `QA_M01_EXPOSURE_GAP_TESTS=1`；详见敞口划分报告） |
 | 分组生成向导 | 计划、决策表、筛选前后提案不变 | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | 分组生成向导 | 等待态与停止入口（真实触发流式请求） | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
-| CAR 计算 | 计量向导、分类、权重、EAD、CRM、批次 | 未实现 | NOT_VERIFIED（本阶段不扩展） |
+| CAR 计算 | 计量向导、分类、权重、EAD、CRM、批次 | 未实现 | **BLOCKED**：pipeline registry 缺 `program`（`DEF-20261206-0006`） |
 | LCR / HQLA / 报表 | — | 未实现 | NOT_VERIFIED（本阶段不扩展） |
 
 E2E 前置：`tests/e2e/global-setup.js` 调用 `assertStackOrThrow()`，QA 栈不可达或身份不对时整轮不执行。
