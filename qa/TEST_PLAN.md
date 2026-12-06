@@ -20,6 +20,7 @@
 | M01 规则页面数据一致性 | 条款/机构/权重/产品线路/缓释/决策树/助手与接口一致 | `module01-rule-pages-data.spec.js` | **7 PASS**（详见 M01 规则页报告） |
 | M01 规则页面数据源深度 | 分类文档/参数表/决策树与源一致 | `module01-rule-pages-data-deep.spec.js` | **3 PASS**（详见 P1 报告） |
 | M01 规则页面写路径深度 | 旧写接口门禁 + 并发保存 | `module01-rule-pages-write-deep.spec.js` | **3 PASS + 1 已知缺陷**（`DEF-20261206-0005`；需 `QA_M01_P1_WRITE_TESTS=1`；详见 P1 报告） |
+| M01 规则页面 P1 剩余项 | 决策树门禁/规则助手/鉴权探针/错误降级 | `module01-rule-pages-p1-more.spec.js` | **4 PASS**（详见 P1 报告） |
 | 敞口划分（`/exposure-config`）只读 | 四视图/版本上下文/权重渲染/抽屉/无写操作/无文档降级 | `module01-exposure.spec.js` | **10 PASS + 1 已知缺陷**（OBS-M01-01 表达式权重；详见 `test-cases/module-01-exposure-config-test-cases.md`） |
 | 敞口划分写路径（`/exposure-config`） | 校验/保存/已发布只读/乐观锁/缓存/引用完整性/兜底 | `module01-exposure-write.spec.js` | **7 PASS** |
 | 敞口划分半配置（`/exposure-config`） | 只有分类没有权重 | `module01-exposure-gaps.spec.js` | **1 PASS**（需 `QA_M01_EXPOSURE_GAP_TESTS=1`；详见敞口划分报告） |
