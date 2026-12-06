@@ -16,6 +16,7 @@
 | 最近复核 | 2026-12-06：顺序重复已修复；并发仍失败（数据库唯一索引未迁移） |
 | 关联文档 | 只读用例见 `module-01-version-management-test-cases.md` |
 | 未通过专项说明 | `module-01-version-management-failed-case-and-findings.md` |
+| W1 发布链路补测 | `module-01-version-management-w1-report.md` |
 
 > 阅读提示：第 1 章说明补测范围和安全约束，第 2 章是需求对应，第 4 章逐条说明用例，第 6 章是本次发现的缺陷。技术细节在第 9 章。
 
