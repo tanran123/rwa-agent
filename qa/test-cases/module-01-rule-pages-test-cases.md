@@ -8,6 +8,7 @@
 | 测试环境 | QA 独立栈：Koa 8781 / Flask 8767 / Vite 5174；数据库 `rwa_qa` |
 | 只读用例 | `qa/tests/e2e/module01-rule-pages.spec.js`（8 条，**8/8 PASS**） |
 | 写路径用例 | `qa/tests/e2e/module01-rule-pages-write.spec.js`（5 条，**4 PASS + 1 已知缺陷**） |
+| 数据一致性用例 | `qa/tests/e2e/module01-rule-pages-data.spec.js`（7 条，**7/7 PASS**） |
 | 写路径开关 | `QA_M01_RULE_WRITE_TESTS=1` |
 | 数据影响 | 机构总数 3；HK 条款 1；QA-M01 临时数据 0 残留 |
 | 新缺陷 | `DEF-20261206-0004` 条款新建未绑定当前草稿版本 |
@@ -36,6 +37,28 @@ QA_REPORT_DIR="$PWD/reports/agent-tasks/M01-rule-pages" \
 ```
 
 结果：`8 passed (21.4s)`。
+
+### 1.1 数据一致性（新增，7/7 PASS）
+
+只读用例验证“页面能打开、关键元素存在”；这一组进一步验证“页面数据与接口一致”。
+
+| 用例 | 验证内容 | 数据锚点 | 结果 |
+| --- | --- | --- | --- |
+| TC-RP-D01 | 条款库行数与接口一致 | HK 1 条 | PASS |
+| TC-RP-D02 | 机构库行数与接口一致 | 3 个机构 | PASS |
+| TC-RP-D03 | 风险权重三表行数与首行字段一致 | 54 / 3 / 6 | PASS |
+| TC-RP-D04 | 产品线路页签与当前版本产品一致 | HK 8 个产品 | PASS |
+| TC-RP-D05 | 缓释工具行数与接口一致 | 5 条 | PASS |
+| TC-RP-D06 | 决策树页签与分类文档列表一致 | 1 个分类 | PASS |
+| TC-RP-D07 | 规则助手播放脚本且不产生写请求 | 4 段脚本 | PASS |
+
+```bash
+cd qa
+QA_REPORT_DIR="$PWD/reports/agent-tasks/M01-rule-pages-data" \
+  node_modules/.bin/playwright test tests/e2e/module01-rule-pages-data.spec.js --reporter=list
+```
+
+结果：`7 passed (21.1s)`。
 
 ### 说明
 
