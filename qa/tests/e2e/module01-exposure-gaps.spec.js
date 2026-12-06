@@ -90,7 +90,7 @@ test.describe("M01 敞口划分 · 补充缺口", () => {
 
       await page.goto("/exposure-config?jurisdiction=HK&version=" + encodeURIComponent(created.data.version));
       await expect(page.locator(".notice.warn").first()).toContainText(
-        "当前版本还没有同时配置分类规则和风险权重规则",
+        "这一版缺少风险权重规则",
         { timeout: 20_000 }
       );
       await expect(page.locator(".xp-tabs")).toHaveCount(0);

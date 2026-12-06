@@ -39,7 +39,7 @@ export const REGISTRY_NAME = "STC_PRODUCT_REGISTRY";
 /** 读某类文档（含 revision / content_hash / body 对象）。 */
 export async function readDoc(conn, kind, name) {
   const [rows] = await conn.query(
-    "SELECT id, kind, name, revision, content_hash, updated_at, body FROM rule_document WHERE rule_version=? AND kind=?" +
+    "SELECT id, kind, name, title, doc_version, status, revision, content_hash, updated_at, body FROM rule_document WHERE rule_version=? AND kind=?" +
       (name ? " AND name=?" : ""),
     name ? [VERSION, kind, name] : [VERSION, kind]
   );
@@ -63,12 +63,15 @@ export async function writeBodyDirect(conn, id, body) {
 /** 还原文档正文与修订号（构造类用例的 finally 用）。 */
 export async function restoreDoc(conn, doc) {
   await conn.query(
-    "UPDATE rule_document SET body=?, revision=?, content_hash=?, updated_at=? WHERE id=?",
+    "UPDATE rule_document SET body=?, revision=?, content_hash=?, updated_at=?, title=?, doc_version=?, status=? WHERE id=?",
     [
       JSON.stringify(doc.body),
       doc.revision,
       doc.content_hash,
       doc.updated_at,
+      doc.title,
+      doc.doc_version,
+      doc.status,
       doc.id
     ]
   );

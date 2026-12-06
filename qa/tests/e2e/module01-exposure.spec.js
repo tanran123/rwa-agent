@@ -8,7 +8,7 @@ import { installAuth } from "../../fixtures/auth.js";
  *
  * 页面事实（均从源码与实跑确认）：
  *  - 四个视图：规则全景（默认）/ 分类矩阵 / 规则流程图 / JSON 配置；
- *  - 香港版本：8 条泳道、109 个节点 chip、25 行分类矩阵、10 个流程框；
+ *  - 香港版本：9 条泳道（8 业务 + 1 兜底）、110 个节点 chip、26 行分类矩阵、10 个流程框；
  *  - 权重三种渲染：null → "人工复核"，"" → "—"，数字 → "xx%"；
  *  - 无文档的版本只显示一条 warn，不渲染 tabs。
  */
@@ -16,10 +16,11 @@ import { installAuth } from "../../fixtures/auth.js";
 const VERSION = "HK-SA-2026.1";
 const PAGE = "/exposure-config?jurisdiction=HK&version=" + encodeURIComponent(VERSION);
 
-const LANES = 8;
-const NODE_CHIPS = 109;
-const MATRIX_ROWS = 25;
+const LANES = 9; // 8 条业务泳道 + 1 条兜底泳道
+const NODE_CHIPS = 110;
+const MATRIX_ROWS = 26; // 25 个暴露类别 + 1 行兜底
 const FLOW_BOXES = 10;
+const OTAGS = 177;
 
 function nodeChip(page, id) {
   return page
@@ -50,7 +51,7 @@ test.describe("模块 01 敞口划分 · 只读", () => {
     // 默认：规则全景
     await expect(page.locator(".xp-lane")).toHaveCount(LANES);
     await expect(page.locator(".xp-nchip")).toHaveCount(NODE_CHIPS);
-    await expect(page.locator(".xp-otag")).toHaveCount(173);
+    await expect(page.locator(".xp-otag")).toHaveCount(OTAGS);
 
     // 分类矩阵
     await page.locator(".xp-tabs button", { hasText: "分类矩阵" }).click();
@@ -105,7 +106,7 @@ test.describe("模块 01 敞口划分 · 只读", () => {
 
     // 节点总数与名单/参数表标签
     await expect(page.locator(".xp-nchip")).toHaveCount(NODE_CHIPS);
-    await expect(page.locator(".xp-otag")).toHaveCount(173);
+    await expect(page.locator(".xp-otag")).toHaveCount(OTAGS);
 
     // 抽一个节点，确认 id 可读（RW100-40 是子节点，不在全景；用全景可见的 CLS005）
     await expect(nodeChip(page, "CLS005")).toBeVisible();
@@ -218,7 +219,7 @@ test.describe("模块 01 敞口划分 · 只读", () => {
     await page.goto("/exposure-config?jurisdiction=CN&version=CN-SA-2026.1");
 
     await expect(page.locator(".notice.warn").first()).toContainText(
-      "当前版本还没有同时配置分类规则和风险权重规则",
+      "这一版还没有分类规则和风险权重规则文档",
       { timeout: 20_000 }
     );
     await expect(page.locator(".xp-tabs")).toHaveCount(0);

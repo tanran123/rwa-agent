@@ -17,6 +17,29 @@ import {
 const CLASS_NAME = "STC_EXPOSURE_CLASSIFICATION";
 const PAGE = "/exposure-config?jurisdiction=HK&version=" + encodeURIComponent(VERSION);
 
+/** 清掉历史运行可能留下的 -QA / -CACHE 标题后缀，保证写路径从干净基线开始。 */
+async function normalizeClassificationTitle() {
+  const conn = await connectQa();
+  try {
+    const doc = await readDoc(conn, "exposure_classification", CLASS_NAME);
+    const columnTitle = String((doc && doc.title) || "");
+    const bodyTitle = String((doc && doc.body && doc.body.title) || "");
+    if (!/(-QA|-CACHE)+$/.test(columnTitle) && !/(-QA|-CACHE)+$/.test(bodyTitle)) return;
+    const cleanColumn = columnTitle.replace(/(-QA|-CACHE)+$/g, "");
+    const cleanBody = bodyTitle.replace(/(-QA|-CACHE)+$/g, "");
+    const body = JSON.parse(JSON.stringify(doc.body));
+    body.title = cleanBody || cleanColumn;
+    const response = await fetch(env.apiBase + "/rule-documents/" + encodeURIComponent(doc.id), {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-rwa-user": "qa-suite" },
+      body: JSON.stringify({ body, baseRevision: doc.revision })
+    });
+    if (!response.ok) throw new Error("清理分类文档标题失败：HTTP " + response.status);
+  } finally {
+    await conn.end();
+  }
+}
+
 async function apiPost(request, path, data) {
   return request.post(env.apiBase + path, { data });
 }
@@ -26,6 +49,8 @@ async function apiPut(request, path, data) {
 
 test.describe("模块 01 敞口划分 · 状态与写入", () => {
   test.describe.configure({ timeout: 120_000 });
+  test.beforeAll(normalizeClassificationTitle);
+  test.afterAll(normalizeClassificationTitle);
 
   test.beforeEach(async ({ page }) => {
     await installAuth(page);
@@ -261,7 +286,7 @@ test.describe("模块 01 敞口划分 · 状态与写入", () => {
     }
   });
 
-  test("TC-17 兜底规则存在，但三个图形视图都不渲染", async ({ page }) => {
+  test("TC-17 兜底规则存在，并在三个图形视图可见", async ({ page }) => {
     const conn = await connectQa();
     try {
       const cls = await readDoc(conn, "exposure_classification", CLASS_NAME);
@@ -273,7 +298,7 @@ test.describe("模块 01 敞口划分 · 状态与写入", () => {
       expect(wgt.body.otherwise).toBeTruthy();
       expect(wgt.body.otherwise.risk_weight).toBeNull();
 
-      // ② 三个图形视图都不显示兜底说明
+      // ② 三个图形视图都显示兜底说明
       await page.goto(PAGE);
       await expect(page.locator(".xp-tabs")).toBeVisible({ timeout: 20_000 });
 
@@ -281,8 +306,7 @@ test.describe("模块 01 敞口划分 · 状态与写入", () => {
         await page.locator(".xp-tabs button", { hasText: view }).click();
         await page.waitForTimeout(600);
         const body = await page.locator("main").innerText();
-        expect(body, view + " 不应出现兜底说明").not.toContain("未命中任何分类规则");
-        expect(body, view + " 不应出现兜底说明").not.toContain("兜底");
+        expect(body, view + " 应显示兜底说明").toContain("兜底");
       }
 
       // ③ 只有 JSON 配置视图能看到 otherwise 原文
