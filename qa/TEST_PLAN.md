@@ -15,6 +15,8 @@
 | 版本管理（`/versions`） | 标题/汇总/地区筛选/搜索/空态/新建入口/维护入口 | `versions.spec.js` | **PASS**（5/5，QA 栈实跑；业务说明见 `test-cases/module-01-version-management-test-cases.md`） |
 | 版本管理写路径（`/versions`） | 新建保存/必填/发布阻断/停用启用/删除/引用保护/重复编号/并发重复 | `versions-write.spec.js` | **8 PASS**（顺序与并发重复均已修复；需 `QA_VERSION_WRITE_TESTS=1`；详见写路径报告与修复复核） |
 | 版本管理发布链路 W1（`/versions`） | 发布成功/已发布只读/撤回/停用/API绕过/任务约束/引用全类型/并发 | `versions-w1.spec.js` | **8 PASS + 1 BLOCKED**（3 个缺陷已验证修复；TC-V13 缺完整配置版本；需 `QA_VERSION_W1_TESTS=1`；详见 W1 报告） |
+| M01 规则页面只读（条款/机构/权重/通用分类/产品线路/缓释/决策树/助手） | 列表、筛选、搜索、详情、图表、脚本 | `module01-rule-pages.spec.js` | **8 PASS**（详见 `test-cases/module-01-rule-pages-test-cases.md`） |
+| M01 规则页面写路径（条款/机构） | 机构新建编辑删除、条款草稿创建、必填、重名 | `module01-rule-pages-write.spec.js` | **4 PASS + 1 已知缺陷**（`DEF-20261206-0004`；需 `QA_M01_RULE_WRITE_TESTS=1`；详见 M01 规则页报告） |
 | 分组生成向导 | 计划、决策表、筛选前后提案不变 | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | 分组生成向导 | 等待态与停止入口（真实触发流式请求） | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | CAR 计算 | 计量向导、分类、权重、EAD、CRM、批次 | 未实现 | NOT_VERIFIED（本阶段不扩展） |
