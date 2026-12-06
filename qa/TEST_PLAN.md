@@ -13,8 +13,8 @@
 | 主要页面 | `/versions`、`/product-config` 带数据锚点 | `navigation.spec.js` | 已实现，**待 QA 栈实跑** |
 | 主要页面 | `/exposure-config`、`/tasks`、`/liquidity-config` | `navigation.spec.js` | 仅冒烟，**未验证数据**（无稳定锚点） |
 | 版本管理（`/versions`） | 标题/汇总/地区筛选/搜索/空态/新建入口/维护入口 | `versions.spec.js` | **PASS**（5/5，QA 栈实跑；业务说明见 `test-cases/module-01-version-management-test-cases.md`） |
-| 版本管理写路径（`/versions`） | 新建保存/必填/发布阻断/停用启用/删除/引用保护/重复编号/并发重复 | `versions-write.spec.js` | **7 PASS + 1 并发残留缺陷**（顺序重复已修复；并发待数据库唯一索引迁移；需 `QA_VERSION_WRITE_TESTS=1`；详见写路径报告与修复复核） |
-| 版本管理发布链路 W1（`/versions`） | 发布成功/已发布只读/撤回/停用/API绕过/任务约束/引用全类型/并发 | `versions-w1.spec.js` | **4 PASS + 3 已知缺陷 + 2 BLOCKED**（需 `QA_VERSION_W1_TESTS=1`；详见 `test-cases/module-01-version-management-w1-report.md`） |
+| 版本管理写路径（`/versions`） | 新建保存/必填/发布阻断/停用启用/删除/引用保护/重复编号/并发重复 | `versions-write.spec.js` | **8 PASS**（顺序与并发重复均已修复；需 `QA_VERSION_WRITE_TESTS=1`；详见写路径报告与修复复核） |
+| 版本管理发布链路 W1（`/versions`） | 发布成功/已发布只读/撤回/停用/API绕过/任务约束/引用全类型/并发 | `versions-w1.spec.js` | **5 PASS + 3 已知缺陷 + 1 BLOCKED**（需 `QA_VERSION_W1_TESTS=1`；详见 `test-cases/module-01-version-management-w1-report.md`） |
 | 分组生成向导 | 计划、决策表、筛选前后提案不变 | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | 分组生成向导 | 等待态与停止入口（真实触发流式请求） | `group-wizard.spec.js` | 已实现，**待 QA 栈实跑** |
 | CAR 计算 | 计量向导、分类、权重、EAD、CRM、批次 | 未实现 | NOT_VERIFIED（本阶段不扩展） |

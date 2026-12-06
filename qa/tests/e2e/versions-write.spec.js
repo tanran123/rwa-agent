@@ -255,12 +255,8 @@ test.describe("M01 /versions 版本管理 · 写路径", () => {
     }
   });
 
-  test("TC-V11B 并发重复版本编号只允许一个成功（已知缺陷：缺少数据库唯一索引）", async () => {
-    // 修复复核（2026-12-06）：顺序创建/更新已被应用层拦截；但 qa 库尚未应用
-    // uk_rule_version_version，并发创建仍会双双成功。数据库迁移后本用例应意外通过，
-    // 届时移除 test.fail 标注。
-    test.fail(true, "待数据库唯一索引迁移：并发创建仍可重复");
-
+  test("TC-V11B 并发重复版本编号只允许一个成功", async () => {
+    // 2026-12-06：rwa_qa 已应用 uk_rule_version_version，并发应由数据库唯一索引兜底。
     const suffix = SUFFIX + "-race";
     const created = [];
     try {

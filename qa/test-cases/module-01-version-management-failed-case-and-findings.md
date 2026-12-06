@@ -21,30 +21,31 @@
 | 顺序创建重复版本编号 | **已修复**：第二次返回 400「版本编号已存在：…」 |
 | 更新为重复版本编号 | **已修复**：PUT 返回 400「版本编号已存在：…」 |
 | 同一天自动版本号 | **已修复**：`HK-2026.12.6` → `HK-2026.12.6-2` |
-| 并发创建重复版本编号 | **未修复**：10/10 轮两个请求都返回 200，产生 20 条同版本编号记录（已清理） |
-| 数据库唯一索引 | **未应用**：`sql/001_schema.sql` 已有 `uk_rule_version_version`，但运行中的 `rwa_qa` 没有该索引 |
+| 并发创建重复版本编号 | **已修复**：数据库唯一索引应用后，TC-V11B 3/3 轮均一个 200、一个 400 |
+| 数据库唯一索引 | **已应用（2026-12-06）**：`rwa_qa.rule_version` 已有 `uk_rule_version_version (version)`；迁移前重复数据 0 |
 | 只读回归 | 5/5 PASS（17.7 秒） |
-| 写路径回归 | 8 条：7 条通过 + 1 条并发残留缺陷（TC-V11B，预期失败） |
-| 结论 | **DEF-20261205-0001 部分修复，不能关闭**；需数据库迁移后重跑并发用例 |
+| 写路径回归 | 8/8 通过（含 TC-V11B 并发） |
+| 结论 | **DEF-20261205-0001 已验证修复，待人工关闭** |
 
 ### 代码与运行环境核实
 
 - `server/src/ruleWrite.js` 已增加 `assertVersionUnique()`，创建/更新时先查版本编号；
 - `server/src/ruleWrite.js` 已增加 `uniqueAutoVersion()`，同一天同地区自动追加 `-2`、`-3`；
 - `sql/001_schema.sql` 已增加 `UNIQUE KEY uk_rule_version_version (version)`；
-- 但 `rwa_qa` 的 `rule_version` 表仍只有 `id` 主键，没有该唯一索引；
-- 未找到对应的数据库迁移脚本（`ALTER TABLE`），现有库不会自动获得这个约束。
+- `rwa_qa` 已于 2026-12-06 手工执行 `ALTER TABLE rule_version ADD UNIQUE KEY uk_rule_version_version (version)`；
+- 仓库仍没有正式的数据库迁移脚本，生产/预发/其他 QA 库需要补同样的迁移。
 
 ### 并发残留风险
 
-应用层校验是“先查再插”，两个请求同时执行时都能查到“不存在”，然后都插入成功；顺序请求才会被拦截。只有数据库唯一索引（或加锁/串行化）才能真正解决并发。当前 `rwa_qa` 没有该索引，所以并发仍可产生重复版本编号。
+应用层校验是“先查再插”，两个请求同时执行时可能都查到“不存在”，然后都插入成功；顺序请求才会被应用层拦截。加上数据库唯一索引后，第二个插入会触发 `uk_rule_version_version`，接口映射为 400。2026-12-06 迁移后 TC-V11B 3/3 轮通过。
 
 ### 复核证据
 
 - `qa/reports/agent-tasks/ADHOC-versions-retest/retest.json`
-- 写路径回归：`qa/reports/agent-tasks/VER-retest-write/`
+- `qa/reports/agent-tasks/VER-migration-retest/migration-evidence.json`
+- 写路径回归：`qa/reports/agent-tasks/VER-migration-retest/`
 - 只读回归：`qa/reports/agent-tasks/VER-retest-readonly/`
-- 已知缺陷用例：`qa/tests/e2e/versions-write.spec.js` · TC-V11B
+- 回归用例：`qa/tests/e2e/versions-write.spec.js` · TC-V11 / TC-V11B
 
 ### 其他观察项复核
 
@@ -407,4 +408,4 @@ QA_REPORT_DIR="$PWD/reports/agent-tasks/ADHOC-versions-write" \
 
 ---
 
-> 一句话总结：**版本管理的主流程能走通，但“版本编号唯一”这条数据完整性规则没有实现；这是本轮唯一未通过的用例，也是上线前必须先修的高等级缺陷。**
+> 一句话总结：**“版本编号唯一”已完成应用层 + 数据库层修复；顺序和并发回归均通过，DEF-20261205-0001 待人工关闭。**

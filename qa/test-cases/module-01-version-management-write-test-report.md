@@ -8,12 +8,12 @@
 | 测试日期 | 2026-12-05 |
 | 测试环境 | QA 独立栈：Koa 8781 / Flask 8767 / Vite 5174；数据库 `rwa_qa` |
 | 被测代码 | 当前工作区（含未提交业务改动）；**不是绑定快照的正式批次结论** |
-| 自动化用例 | `qa/tests/e2e/versions-write.spec.js`（7 条） |
+| 自动化用例 | `qa/tests/e2e/versions-write.spec.js`（8 条） |
 | 执行开关 | `QA_VERSION_WRITE_TESTS=1`（未设置时整组跳过） |
-| 执行结果 | **7 条通过；1 条并发残留缺陷（TC-V11B，已知失败，`test.fail` 标注）** |
-| 套件结果 | `8 passed (23.8s)`（其中 1 条为预期失败） |
+| 执行结果 | **8 条全部通过（含 TC-V11B 并发）** |
+| 套件结果 | `8 passed (28.7s)` |
 | 数据影响 | 测试前后版本总数均为 8；0 条测试版本残留；无重复版本号 |
-| 最近复核 | 2026-12-06：顺序重复已修复；并发仍失败（数据库唯一索引未迁移） |
+| 最近复核 | 2026-12-06：数据库唯一索引已迁移；顺序与并发均通过 |
 | 关联文档 | 只读用例见 `module-01-version-management-test-cases.md` |
 | 未通过专项说明 | `module-01-version-management-failed-case-and-findings.md` |
 | W1 发布链路补测 | `module-01-version-management-w1-report.md` |
@@ -57,7 +57,7 @@
 | `M01-BR-001` / `M01-FR-VER-09` | 临时版本可停用，再启用恢复草稿 | `M01-TP-VER-09` | TC-V09 | PASS |
 | `M01-BR-001` / `M01-FR-VER-10` | 未被引用的版本可以删除，列表恢复 | `M01-TP-VER-10` | TC-V10 | PASS |
 | `M01-BR-001` / `M01-FR-VER-11` | 版本编号必须唯一，重复编号应被拒绝（顺序） | `M01-TP-VER-11` | TC-V11 | **PASS（2026-12-06 复核修复）** |
-| `M01-BR-001` / `M01-FR-VER-11` | 并发创建同一版本编号只允许一个成功 | `M01-TP-VER-11` | TC-V11B | **FAIL（并发残留：数据库唯一索引未迁移）** |
+| `M01-BR-001` / `M01-FR-VER-11` | 并发创建同一版本编号只允许一个成功 | `M01-TP-VER-11` | TC-V11B | **PASS（数据库唯一索引已迁移）** |
 | `M01-BR-001` / `M01-FR-VER-12` | 被规则文档等引用的版本不能删除 | `M01-TP-VER-12` | TC-V12 | PASS |
 | `M01-TP-13`（已有测试点） | 已发布版本必须改不动（前后端都要拦） | `M01-TP-13` | 未执行 | NOT_VERIFIED |
 
@@ -158,7 +158,7 @@
 
 ### TC-V11 重复版本编号被拒绝
 
-> 2026-12-06 复核：顺序重复已修复（第二次返回 400）；并发仍失败，见 6.4 与 TC-V11B。
+> 2026-12-06 复核：顺序重复已修复；数据库唯一索引迁移后，并发也已修复，见 6.4 与 TC-V11B。
 
 > 以下 2026-12-05 首次执行结果为历史记录。
 
@@ -203,9 +203,10 @@ QA_REPORT_DIR="$PWD/reports/agent-tasks/ADHOC-versions-write" \
 | TC-V09 停用 / 启用 | PASS | 5.5 秒 |
 | TC-V10 删除未引用版本 | PASS | 4.2 秒 |
 | TC-V12 被引用版本不能删除 | PASS | 1.6 秒 |
-| TC-V11 重复版本编号被拒绝 | **FAIL（已知缺陷）** | 1.6 秒 |
+| TC-V11 重复版本编号被拒绝 | PASS | 1.0 秒 |
+| TC-V11B 并发重复版本编号 | PASS | 2.4 秒 |
 
-套件输出：`7 passed (33.1s)`，Playwright 退出码 0。这里的“7 passed”包含 1 条 `test.fail` 预期失败；实际业务结论是 **6 条通过 + 1 条真实缺陷**。
+套件输出：`8 passed (28.7s)`，Playwright 退出码 0。顺序和并发重复版本编号均被拒绝。
 
 ### 5.3 执行后核对
 
@@ -261,16 +262,18 @@ QA_REPORT_DIR="$PWD/reports/agent-tasks/ADHOC-versions-write" \
 | 顺序创建重复 | 400「版本编号已存在：…」——已修复 |
 | 更新为重复 | 400「版本编号已存在：…」——已修复 |
 | 同一天自动版本号 | `HK-2026.12.6` / `HK-2026.12.6-2`——已修复 |
-| 并发创建重复 | 10/10 轮两个请求都 200，产生 20 条同版本编号记录（已清理）——**未修复** |
-| 数据库唯一索引 | `rwa_qa` 仍无 `uk_rule_version_version`；未找到迁移脚本——**待迁移** |
+| 并发创建重复 | 数据库唯一索引应用后，3/3 轮均一个 200、一个 400——已修复 |
+| 数据库唯一索引 | `rwa_qa` 已应用 `uk_rule_version_version (version)`；迁移前重复数据 0 |
 | 只读回归 | 5/5 PASS |
-| 写路径回归 | 8 条：7 通过 + 1 并发残留（TC-V11B 预期失败） |
+| 写路径回归 | 8/8 通过（含 TC-V11B 并发） |
 
-**结论：DEF-20261205-0001 部分修复，不能关闭。** 需要：
+**结论：DEF-20261205-0001 已验证修复，待人工关闭。** 已完成：
 
-1. 提供并执行 `ALTER TABLE rule_version ADD UNIQUE KEY uk_rule_version_version (version)` 迁移；
-2. 迁移前检查并清理已有重复版本编号；
-3. 迁移后重跑 `versions-write.spec.js`，确认 TC-V11B 从预期失败变为通过，并移除 `test.fail` 标注。
+1. 应用层顺序校验；
+2. `rwa_qa` 执行 `ALTER TABLE rule_version ADD UNIQUE KEY uk_rule_version_version (version)`；
+3. 重跑 `versions-write.spec.js`：8/8 通过，TC-V11B 由预期失败变为通过，`test.fail` 标注已移除。
+
+> 仓库仍没有正式数据库迁移脚本，生产/预发/其他 QA 库需要补同样的 ALTER。
 
 证据：`qa/reports/agent-tasks/ADHOC-versions-retest/retest.json`。
 

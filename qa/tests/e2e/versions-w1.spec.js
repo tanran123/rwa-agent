@@ -353,7 +353,7 @@ test.describe("M01 /versions 发布链路与状态机 · W1", () => {
     }
   });
 
-  test("TC-V11B 并发重复版本编号：数据库唯一索引存在时才执行", async () => {
+  test("TC-V11B 并发重复版本编号只允许一个成功", async () => {
     const hasIndex = await uniqueIndexExists();
     test.skip(!hasIndex, "rwa_qa 缺少 uk_rule_version_version；待迁移后执行并发用例");
 
