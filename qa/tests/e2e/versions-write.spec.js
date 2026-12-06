@@ -237,11 +237,7 @@ test.describe("M01 /versions 版本管理 · 写路径", () => {
     }
   });
 
-  test("TC-V11 重复版本编号被拒绝（已知缺陷）", async () => {
-    // 已知缺陷：服务端没有校验 rule_version.version 唯一，第二次创建仍返回 200。
-    // 修复后本用例会“意外通过”，Playwright 会提示移除 test.fail。
-    test.fail(true, "已知缺陷：服务端未校验版本编号唯一，重复版本编号返回 200");
-
+  test("TC-V11 重复版本编号被拒绝", async () => {
     const suffix = SUFFIX + "-dup";
     const first = await api("/rule-versions", { method: "POST", body: fixturePayload(suffix) });
     expect(first.status).toBe(200);
@@ -256,6 +252,32 @@ test.describe("M01 /versions 版本管理 · 写路径", () => {
     } finally {
       if (secondId) await deleteVersion(secondId);
       await deleteVersion(first.data.id);
+    }
+  });
+
+  test("TC-V11B 并发重复版本编号只允许一个成功（已知缺陷：缺少数据库唯一索引）", async () => {
+    // 修复复核（2026-12-06）：顺序创建/更新已被应用层拦截；但 qa 库尚未应用
+    // uk_rule_version_version，并发创建仍会双双成功。数据库迁移后本用例应意外通过，
+    // 届时移除 test.fail 标注。
+    test.fail(true, "待数据库唯一索引迁移：并发创建仍可重复");
+
+    const suffix = SUFFIX + "-race";
+    const created = [];
+    try {
+      for (let i = 0; i < 3; i += 1) {
+        const version = "QA-RACE-" + suffix + "-" + i;
+        const a = { ...fixturePayload(suffix + "-a-" + i), id: "rv-qa-race-a-" + suffix + "-" + i, version, name: PREFIX + "并发复核-A-" + suffix + "-" + i };
+        const b = { ...fixturePayload(suffix + "-b-" + i), id: "rv-qa-race-b-" + suffix + "-" + i, version, name: PREFIX + "并发复核-B-" + suffix + "-" + i };
+        const [ra, rb] = await Promise.all([
+          api("/rule-versions", { method: "POST", body: a }),
+          api("/rule-versions", { method: "POST", body: b }),
+        ]);
+        if (ra.status === 200) created.push(a.id);
+        if (rb.status === 200) created.push(b.id);
+        expect([ra.status, rb.status].sort()).toEqual([200, 400]);
+      }
+    } finally {
+      for (const id of created) await deleteVersion(id);
     }
   });
 });
