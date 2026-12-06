@@ -10,7 +10,7 @@
 | 关联文档 | 只读报告 `module-01-version-management-test-cases.md`；写路径报告 `module-01-version-management-write-test-report.md` |
 | 关联缺陷 | `DEF-20261205-0001` |
 | 结论 | 1 条用例未通过（TC-V11）；1 个高等级真实缺陷；5 项非阻断观察项 |
-| W1 补测 | 发布链路与状态机新发现见 `module-01-version-management-w1-report.md`（3 个高等级缺陷） |
+| W1 补测 | 发布链路与状态机新发现见 `module-01-version-management-w1-report.md`（3 个高等级缺陷，均已验证修复） |
 
 ---
 

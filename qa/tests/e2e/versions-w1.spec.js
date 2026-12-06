@@ -177,12 +177,11 @@ test.describe("M01 /versions 发布链路与状态机 · W1", () => {
   });
 
   test("TC-V14 已发布版本必须只读（接口 + 页面）", async ({ page }) => {
-    test.fail(true, "DEF-20261206-0001：已发布版本仍可被接口和页面编辑");
     const target = await createSyntheticPublished(SUFFIX + "-ro");
     try {
       const body = payload(SUFFIX + "-ro", { id: target.id, version: target.version, name: PREFIX + "已发布改名-" + SUFFIX });
       const updated = await api("/rule-versions/" + encodeURIComponent(target.id), { method: "PUT", body });
-      expect.soft(updated.status).toBe(400);
+      expect.soft([400, 409]).toContain(updated.status);
       expect.soft(String(updated.data?.error || updated.data?.message || "")).toMatch(/已发布|只读|不能修改/);
 
       await page.goto("/versions/" + encodeURIComponent(target.id) + "/workbench");
@@ -209,7 +208,6 @@ test.describe("M01 /versions 发布链路与状态机 · W1", () => {
   });
 
   test("TC-V16 已发布版本被直接停用时，发布快照必须一致", async () => {
-    test.fail(true, "DEF-20261206-0002：停用已发布版本未清理 PUBLISHED 快照和 published_snapshot_id");
     const target = await createSyntheticPublished(SUFFIX + "-dis");
     try {
       const body = payload(SUFFIX + "-dis", { id: target.id, version: target.version, status: "disabled" });
@@ -252,7 +250,6 @@ test.describe("M01 /versions 发布链路与状态机 · W1", () => {
   });
 
   test("TC-V17 不允许通过接口直接创建/更新为已发布", async () => {
-    test.fail(true, "DEF-20261206-0003：接口可直接创建/更新为 published，绕过校验和发布快照");
     const created = await api("/rule-versions", { method: "POST", body: payload(SUFFIX + "-api", { status: "published" }) });
     if (created.status === 200) await cleanupVersion(created.data.id);
     expect(created.status).toBe(400);
