@@ -167,9 +167,10 @@ test.describe("模块 01 敞口划分 · 只读", () => {
     expect(chipText).toBe("T_STC_RW_CONSTANTS");
 
     await chip.click();
-    await expect(page.locator(".xp-ov-name, .xp-ov-body").first()).toBeVisible({ timeout: 15_000 });
-    const body = await page.locator(".xp-ov-body").first().innerText();
-    expect(body.length).toBeGreaterThan(0);
+    const tableDrawer = page.locator(".drawer.open").last();
+    await expect(tableDrawer.locator(".drawer-head h3")).toContainText("T_STC_RW_CONSTANTS", { timeout: 15_000 });
+    await expect(tableDrawer.locator("table tbody tr").first()).toBeVisible({ timeout: 15_000 });
+    await expect(tableDrawer).toContainText("UNHEDGED_RW_MULTIPLIER");
   });
 
   test("TC-08 名单抽屉", async ({ page }) => {
@@ -182,7 +183,10 @@ test.describe("模块 01 敞口划分 · 只读", () => {
     expect(label.length).toBeGreaterThan(0);
 
     await listTag.click();
-    await expect(page.locator(".xp-ov-body").first()).toBeVisible({ timeout: 15_000 });
+    const listDrawer = page.locator(".drawer.open").last();
+    await expect(listDrawer.locator(".drawer-head h3")).toContainText("·", { timeout: 15_000 });
+    // 当前 QA 名单种子 rows_json 为空；页面应显示空态而不是报错
+    await expect(listDrawer).toContainText("名单还没有条目");
   });
 
   test("TC-10 视图交互不产生写操作", async ({ page }) => {
