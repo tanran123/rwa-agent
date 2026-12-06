@@ -1,0 +1,57 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "QA: 环境自检",
+      "type": "shell",
+      "command": "node qa/orchestrator/cli.mjs doctor",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "QA: 启动只读 QA Claude Code",
+      "type": "shell",
+      "command": "bash qa/claude/bin/qa-claude",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "QA: 启动写路径 QA Claude Code",
+      "type": "shell",
+      "command": "bash qa/claude/bin/qa-claude",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "QA_VERSION_WRITE_TESTS": "1" }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "QA: 版本管理只读用例",
+      "type": "shell",
+      "command": "node_modules/.bin/playwright test tests/e2e/versions.spec.js --reporter=list",
+      "options": {
+        "cwd": "${workspaceFolder}/qa",
+        "env": { "QA_REPORT_DIR": "${workspaceFolder}/qa/reports/agent-tasks/VER-vscode-readonly" }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "QA: 版本管理写路径用例",
+      "type": "shell",
+      "command": "node_modules/.bin/playwright test tests/e2e/versions-write.spec.js --reporter=list",
+      "options": {
+        "cwd": "${workspaceFolder}/qa",
+        "env": {
+          "QA_VERSION_WRITE_TESTS": "1",
+          "QA_REPORT_DIR": "${workspaceFolder}/qa/reports/agent-tasks/VER-vscode-write"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+    }
+  ]
+}
