@@ -8,7 +8,9 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   pending: { type: Boolean, default: false },
   pendingMessage: { type: String, default: "" },
-  pendingLines: { type: Array, default: () => [] }
+  pendingLines: { type: Array, default: () => [] },
+  emptyTitle: { type: String, default: "可以开始分组配置" },
+  emptyText: { type: String, default: "提出调整意见，或直接问当前分组的字段、字典、规则和映射细节。" }
 });
 const emit = defineEmits(["action", "cancel"]);
 
@@ -52,8 +54,8 @@ function dividerOf(event, index) {
     </div>
 
     <div v-if="!events.length" class="pgcv-empty">
-      <div class="pgcv-empty-title">可以开始分组配置</div>
-      <div>提出调整意见，或直接问当前分组的字段、字典、规则和映射细节。</div>
+      <div class="pgcv-empty-title">{{ emptyTitle }}</div>
+      <div>{{ emptyText }}</div>
     </div>
 
     <div v-else class="pgcv-list">

@@ -297,18 +297,19 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
 <template>
   <p v-if="error" class="notice danger">{{ error }}</p>
 
-  <div class="lq-hero">
+  <div class="lq-list-head">
     <div>
-      <h2>流动性产品管理</h2>
-      <p>管理当前 LCR 规则版本下的产品及其配置</p>
+      <h3>产品列表</h3>
+      <span class="sub">
+        共 {{ filtered.length }} 个产品<template v-if="filtered.length !== data.products.length">，全部 {{ data.products.length }} 个</template>，当前显示 {{ pageItems.length }} 个
+      </span>
     </div>
-    <div class="lq-hero-actions">
-      <div class="lq-version-chip">
-        <span>当前版本</span>
-        <b>{{ version }}</b>
-      </div>
-      <button type="button" class="btn primary" @click="openCreate">＋ 新建产品</button>
+    <span class="spacer"></span>
+    <div class="lq-version-chip">
+      <span>当前版本</span>
+      <b class="pg-code-sm">{{ version }}</b>
     </div>
+    <button type="button" class="btn primary" @click="openCreate">＋ 新建产品</button>
   </div>
 
   <div class="lq-toolbar">
@@ -337,16 +338,6 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
     </div>
   </div>
 
-  <div class="lq-list-head">
-    <div>
-      <h3>产品列表</h3>
-      <span class="sub">
-        共 {{ filtered.length }} 个产品<template v-if="filtered.length !== data.products.length"> · 全部 {{ data.products.length }} 个</template>
-        · 当前显示 {{ pageItems.length }} 个
-      </span>
-    </div>
-  </div>
-
   <div v-if="loading" class="empty">正在读取流动性产品…</div>
   <div v-else-if="!data.products.length" class="empty">
     <div class="ei">▤</div>
@@ -363,7 +354,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
         <b>{{ item.version }}</b>
         <span>
           {{ item.productCount }} 个产品
-          <template v-if="item.lcrVersion"> · LCR 规则集 {{ item.lcrVersion }}</template>
+          <template v-if="item.lcrVersion">，LCR 规则集 {{ item.lcrVersion }}</template>
         </span>
         <em>已导入</em>
       </button>
@@ -406,7 +397,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
           <b :class="{ ok: product.completeness.score >= 100 }">{{ product.completeness.score }}%</b>
           <em>{{ product.completeness.status }}</em>
         </div>
-        <div class="lq-progress-bar"><i :style="{ width: product.completeness.score + '%' }"></i></div>
+        <div class="lq-progress-bar" :class="{ ok: product.completeness.score >= 100 }"><i :style="{ width: product.completeness.score + '%' }"></i></div>
       </div>
       <div class="lq-card-links" @click.stop>
         <button type="button" @click="openProduct(product, 'groups')">产品组信息</button>
@@ -428,7 +419,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
           <button type="button" class="danger" @click="remove(product); openMenu = ''">删除产品</button>
         </div>
       </div>
-      <span class="lq-card-open">点击卡片进入配置工作台 →</span>
+      <span class="lq-card-open">进入配置工作台 ›</span>
     </div>
   </div>
   <div v-else class="lq-table-wrap">
@@ -472,7 +463,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
           <td>{{ product.ruleCount }}</td>
           <td>
             <div class="lq-row-completeness" :title="completenessTip(product)" @click.stop="openProduct(product, 'check')">
-              <div class="lq-progress-bar"><i :style="{ width: product.completeness.score + '%' }"></i></div>
+              <div class="lq-progress-bar" :class="{ ok: product.completeness.score >= 100 }"><i :style="{ width: product.completeness.score + '%' }"></i></div>
               <b :class="{ ok: product.completeness.score >= 100 }">{{ product.completeness.score }}%</b>
             </div>
           </td>
@@ -493,7 +484,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
     </table>
   </div>
   <div v-if="!loading && totalPages > 1" class="lq-pager">
-    <span class="dim">共 {{ filtered.length }} 个产品 · 第 {{ currentPage }} / {{ totalPages }} 页</span>
+    <span class="dim">共 {{ filtered.length }} 个产品，第 {{ currentPage }} / {{ totalPages }} 页</span>
     <span class="spacer"></span>
     <label class="lq-page-size">每页
       <select v-model.number="pageSize">
@@ -579,15 +570,6 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
 </template>
 
 <style scoped>
-.lq-hero {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-.lq-hero h2 { margin: 0 0 4px; font-size: 18px; }
-.lq-hero p { margin: 0; color: var(--muted); font-size: 12.5px; max-width: 780px; }
 .lq-version-chip {
   border: 1px solid var(--line);
   background: #fff;
@@ -601,7 +583,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
 }
 .lq-version-chip span { font-size: 11px; color: var(--muted); }
 .lq-version-chip b { font-size: 15px; font-family: var(--mono); }
-.lq-list-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 4px 0 8px; }
+.lq-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .lq-list-head h3 { margin: 0 0 1px; font-size: 14px; }
 .lq-list-head .sub { font-size: 11.5px; color: var(--muted); }
 .lq-pager {
@@ -615,15 +597,13 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
   border-radius: 10px;
   padding: 8px 12px;
 }
-.lq-page-size { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; color: var(--muted); }
+.lq-page-size { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; flex: 0 0 auto; }
 .lq-page-size select { width: auto; min-width: 70px; }
 .lq-pager-btns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .lq-pager-btns .btn { padding: 2px 8px; font-size: 11px; }
-.lq-hero { margin-bottom: 8px; }
-.lq-hero-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.lq-version-chip { padding: 5px 10px; border-radius: 8px; }
+.lq-version-chip { flex-direction: row; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 8px; }
 .lq-version-chip span { font-size: 9.5px; }
-.lq-version-chip b { font-size: 13px; }
+.lq-version-chip b { font-size: 13px; font-family: var(--pg-serif); font-weight: 400; }
 .lq-toolbar {
   display: flex;
   align-items: center;
@@ -696,7 +676,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
   padding: 0;
   border: 0;
   background: transparent;
-  color: #3730a3;
+  color: #134e3a;
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -743,10 +723,11 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
 .lq-completeness-head b { color: #b45309; font-size: 11.5px; }
 .lq-completeness-head b.ok { color: #047857; }
 .lq-completeness-head em { font-style: normal; margin-left: auto; font-size: 10.5px; }
-.lq-progress-bar { flex: 1; height: 7px; background: #eef2ff; border-radius: 6px; overflow: hidden; }
+.lq-progress-bar { flex: 1; height: 7px; background: #eef2f6; border-radius: 6px; overflow: hidden; }
 .lq-progress-bar i { display: block; height: 100%; background: #f59e0b; }
+.lq-progress-bar.ok i { background: #047857; }
 .lq-card-links { display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px dashed var(--line); padding-top: 8px; }
-.lq-card-links button { border: 0; background: none; padding: 0; font-size: 11.5px; color: #3730a3; cursor: pointer; }
+.lq-card-links button { border: 0; background: none; padding: 0; font-size: 11.5px; color: #134e3a; cursor: pointer; }
 .lq-card-links button:hover { text-decoration: underline; }
 .lq-more { position: absolute; right: 12px; bottom: 10px; }
 .lq-more-btn {

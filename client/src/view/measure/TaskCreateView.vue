@@ -72,10 +72,12 @@ const VERSION_STATUS_TEXT = {
 
 function versionReason(version, read) {
   if (!version) return "版本不存在";
-  if (version.status === "superseded") return "已取代";
-  if (version.status === "disabled") return "已停用";
-  if (version.status !== "published") {
-    const base = "未发布（" + (VERSION_STATUS_TEXT[version.status] || version.status) + "）";
+  // 版本状态以服务端 readiness 为准，避免本地 store 里还是旧的草稿状态。
+  const status = read && read.published ? "published" : version.status;
+  if (status === "superseded") return "已取代";
+  if (status === "disabled") return "已停用";
+  if (status !== "published") {
+    const base = "未发布（" + (VERSION_STATUS_TEXT[status] || status) + "）";
     const issues = (read && read.issues ? read.issues : [])
       .filter((text) => !/版本未发布|正式配置快照/.test(text))
       .slice(0, 1);
@@ -93,6 +95,18 @@ const versionCheckFailed = computed(() =>
   && !hasUsableVersion.value
   && versionChoices.value.some((item) => item.state === "check_failed")
 );
+const unavailableHint = computed(() => {
+  const list = versionChoices.value
+    .filter((item) => item.state === "unavailable")
+    .slice()
+    .sort((left, right) => (
+      String(right.version.effectiveFrom || "").localeCompare(String(left.version.effectiveFrom || ""))
+      || String(right.version.version || "").localeCompare(String(left.version.version || ""))
+    ));
+  const first = list[0];
+  if (!first) return "";
+  return first.version.version + "：" + (first.reason || "不可用");
+});
 
 async function readinessWithRetry(version, code) {
   try {
@@ -150,6 +164,12 @@ async function loadVersionChoices(code, preferredId = "") {
 function retryVersionCheck() {
   readiness.value = null;
   loadVersionChoices(form.value.jurisdiction, form.value.versionId);
+}
+
+async function refreshVersions() {
+  await loadBootstrap();
+  readiness.value = null;
+  await loadVersionChoices(form.value.jurisdiction, form.value.versionId);
 }
 
 async function initialForm() {
@@ -260,7 +280,9 @@ async function create() {
 }
 
 onMounted(async () => {
-  if (!session.ready) await loadBootstrap();
+  // 发布、撤回发布或在另一个页签修改版本后，store 里的版本状态可能已经过期。
+  // 新建任务必须先拿最新的 rule_version 状态，再判断哪些版本可用。
+  await loadBootstrap();
   await initialForm();
 });
 </script>
@@ -304,25 +326,30 @@ onMounted(async () => {
               <option value="" disabled>{{ loadingVersions ? "正在检查可用版本…" : "请选择可用监管规则版本" }}</option>
               <optgroup label="可用版本">
                 <option v-for="item in versionChoices.filter((entry) => entry.state === 'usable')" :key="item.version.id" :value="item.version.id">
-                  {{ item.version.version }} · 已发布 · 规则完整
+                  {{ item.version.version }}，已发布，规则完整
                 </option>
               </optgroup>
               <optgroup v-if="versionChoices.some((entry) => entry.state === 'unavailable')" label="不可用版本">
                 <option v-for="item in versionChoices.filter((entry) => entry.state === 'unavailable')" :key="item.version.id" :value="item.version.id" disabled>
-                  {{ item.version.version }} · {{ item.reason }}
+                  {{ item.version.version }}，{{ item.reason }}
                 </option>
               </optgroup>
               <optgroup v-if="versionChoices.some((entry) => entry.state === 'check_failed')" label="检查失败">
                 <option v-for="item in versionChoices.filter((entry) => entry.state === 'check_failed')" :key="item.version.id" :value="item.version.id" disabled>
-                  {{ item.version.version }} · {{ item.reason }}：{{ item.error }}
+                  {{ item.version.version }}，{{ item.reason }}：{{ item.error }}
                 </option>
               </optgroup>
             </select>
             <span v-if="versionCheckError" class="hint">
               {{ versionCheckError }}
               <button type="button" class="btn xs" style="margin-left: 6px" :disabled="loadingVersions" @click="retryVersionCheck">重试检查</button>
+              <button type="button" class="btn xs" style="margin-left: 6px" :disabled="loadingVersions" @click="refreshVersions">刷新版本</button>
             </span>
-            <span v-else-if="!loadingVersions && !hasUsableVersion" class="hint">当前辖区没有可用版本，请先在监管规则维护工作台完成配置、校验和发布。</span>
+            <span v-else-if="!loadingVersions && !hasUsableVersion" class="hint">
+              当前辖区没有可用版本，请先在监管规则维护工作台完成配置、校验和发布。
+              <template v-if="unavailableHint"> 最近版本：{{ unavailableHint }}</template>
+              <button type="button" class="btn xs" style="margin-left: 6px" :disabled="loadingVersions" @click="refreshVersions">刷新版本</button>
+            </span>
           </label>
           <label class="field">机构
             <select v-model="form.institution">
@@ -332,7 +359,7 @@ onMounted(async () => {
         </div>
         <p class="hint">机构、司法管辖区和监管规则版本创建后固定，不能修改；主任务名称和基准日可以后续调整。</p>
         <div class="btn-group">
-          <button type="button" class="btn primary" :disabled="loadingVersions || !hasUsableVersion" @click="next">下一步：检查规则配置 →</button>
+          <button type="button" class="btn primary" :disabled="loadingVersions || !hasUsableVersion" @click="next">下一步：检查规则配置</button>
         </div>
       </div>
     </div>
@@ -347,26 +374,52 @@ onMounted(async () => {
       <div class="panel-body">
         <div v-if="loadingReadiness" class="loading"><span class="spin"></span>正在检查当前版本的规则配置</div>
         <template v-else-if="readiness">
-          <div class="grid c4" style="margin-bottom: 14px">
-            <div class="kpi"><div class="k-label">产品注册</div><div class="k-value sm">{{ readiness.productCount }} 个产品族</div><div class="k-foot">{{ readiness.fieldCount }} 个标准字段</div></div>
-            <div class="kpi"><div class="k-label">暴露分类</div><div class="k-value sm">{{ readiness.classification ? readiness.classification.version : "缺失" }}</div><div class="k-foot">{{ readiness.classification ? readiness.classification.name : "未找到分类规则" }}</div></div>
-            <div class="kpi"><div class="k-label">风险权重</div><div class="k-value sm">{{ readiness.weight ? readiness.weight.version : "缺失" }}</div><div class="k-foot">{{ readiness.weight ? readiness.weight.name : "未找到权重规则" }}</div></div>
-            <div class="kpi"><div class="k-label">字段映射</div><div class="k-value sm">{{ readiness.mappingCount }} 份</div><div class="k-foot">按产品族映射到规则输入字段</div></div>
-          </div>
-          <div class="grid c4" style="margin-bottom: 14px">
-            <div class="kpi"><div class="k-label">EAD 配置</div><div class="k-value sm">{{ readiness.ead ? readiness.ead.readyCount + " / " + readiness.ead.neededCount : "—" }}</div><div class="k-foot">已配置 / 需配置产品</div></div>
-            <div class="kpi"><div class="k-label">缓释配置</div><div class="k-value sm">{{ readiness.crm ? readiness.crm.readyCount + " / " + readiness.crm.neededCount : "—" }}</div><div class="k-foot">{{ crmNeededCount === 0 ? "本版本无缓释配置要求" : "已配置 / 需配置产品" }}</div></div>
-            <div class="kpi"><div class="k-label">参数表 / 名单</div><div class="k-value sm">{{ readiness.parameterTableCount }} / {{ readiness.referenceListCount }}</div><div class="k-foot">资本充足率配置</div></div>
-            <div class="kpi">
-              <div class="k-label">流动性配置</div>
-              <div class="k-value sm">
+          <div class="check-facts">
+            <div class="check-fact">
+              <span>产品注册</span>
+              <b>{{ readiness.productCount }} 个产品族</b>
+              <em>{{ readiness.fieldCount }} 个标准字段</em>
+            </div>
+            <div class="check-fact">
+              <span>暴露分类</span>
+              <b>{{ readiness.classification ? readiness.classification.version : "缺失" }}</b>
+              <em>{{ readiness.classification ? readiness.classification.name : "未找到分类规则" }}</em>
+            </div>
+            <div class="check-fact">
+              <span>风险权重</span>
+              <b>{{ readiness.weight ? readiness.weight.version : "缺失" }}</b>
+              <em>{{ readiness.weight ? readiness.weight.name : "未找到权重规则" }}</em>
+            </div>
+            <div class="check-fact">
+              <span>字段映射</span>
+              <b>{{ readiness.mappingCount }} 份</b>
+              <em>按产品族映射到规则输入字段</em>
+            </div>
+            <div class="check-fact">
+              <span>EAD 配置</span>
+              <b>{{ readiness.ead ? readiness.ead.readyCount + " / " + readiness.ead.neededCount : "—" }}</b>
+              <em>已配置 / 需配置产品</em>
+            </div>
+            <div class="check-fact">
+              <span>缓释配置</span>
+              <b>{{ readiness.crm ? readiness.crm.readyCount + " / " + readiness.crm.neededCount : "—" }}</b>
+              <em>{{ crmNeededCount === 0 ? "本版本无缓释配置要求" : "已配置 / 需配置产品" }}</em>
+            </div>
+            <div class="check-fact">
+              <span>参数表 / 名单</span>
+              <b>{{ readiness.parameterTableCount }} / {{ readiness.referenceListCount }}</b>
+              <em>资本充足率配置</em>
+            </div>
+            <div class="check-fact">
+              <span>流动性配置</span>
+              <b>
                 {{ readiness.liquidity ? readiness.liquidity.usableCount + " / " + readiness.liquidity.productCount : "—" }}
                 <span v-if="liquidityPartial" class="tag amber" style="font-size: 9.5px">待完善</span>
-              </div>
-              <div class="k-foot" :style="liquidityPartial ? 'color:#92400e' : ''">
-                <template v-if="liquidityPartial">{{ liquidityMissingCount }} 个产品未配置完整 · </template>
-                {{ readiness.liquidity ? readiness.liquidity.tableCount + " 张参数表 · " + readiness.liquidity.listCount + " 份名单" : "未读取" }}
-              </div>
+              </b>
+              <em :class="{ warn: liquidityPartial }">
+                <template v-if="liquidityPartial">{{ liquidityMissingCount }} 个产品未配置完整，</template>
+                {{ readiness.liquidity ? readiness.liquidity.tableCount + " 张参数表，" + readiness.liquidity.listCount + " 份名单" : "未读取" }}
+              </em>
             </div>
           </div>
           <div class="task-check-list">
@@ -401,7 +454,7 @@ onMounted(async () => {
         <div v-else class="empty">还没有检查结果。点「重新检查」。</div>
         <div class="btn-group">
           <button type="button" class="btn" @click="back">← 返回基本信息</button>
-          <button type="button" class="btn primary" :disabled="loadingReadiness || !readiness || !readiness.ok" @click="next">下一步：设置初始子任务 →</button>
+          <button type="button" class="btn primary" :disabled="loadingReadiness || !readiness || !readiness.ok" @click="next">下一步：设置初始子任务</button>
         </div>
       </div>
     </div>
@@ -476,4 +529,26 @@ onMounted(async () => {
 .task-subtask-option label .dim { display: block; margin-top: 2px; font-size: 11px; }
 .task-subtask-option input[type="text"] { width: 100%; }
 @media (max-width: 900px) { .task-subtask-option { grid-template-columns: 1fr; } }
+
+.check-facts {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.check-fact {
+  display: flex; align-items: baseline; gap: 10px; min-height: 36px;
+  padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line-2);
+}
+.check-fact:nth-child(2n) { padding-left: 16px; border-left: 1px solid var(--border); }
+.check-fact > span { flex: 0 0 96px; font-size: 11.5px; color: var(--muted); }
+.check-fact > b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.check-fact > em {
+  margin-left: auto; text-align: right; font-style: normal;
+  font-size: 11.5px; color: var(--muted);
+}
+.check-fact > em.warn { color: #92400e; }
+@media (max-width: 980px) {
+  .check-facts { grid-template-columns: 1fr; }
+  .check-fact:nth-child(2n) { padding-left: 0; border-left: 0; }
+}
 </style>

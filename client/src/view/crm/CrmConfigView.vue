@@ -523,7 +523,7 @@ const neededCount = computed(() =>
           <div class="ead-left-head">
             <b>产品清单</b>
             <div class="dim" style="font-size: 11px; margin-top: 2px">
-              来自产品标准字段配置 · 共 {{ scopedProducts(data).length }} 个产品
+              来自产品标准字段配置，共 {{ scopedProducts(data).length }} 个产品
             </div>
           </div>
           <div class="ead-list">
@@ -545,7 +545,7 @@ const neededCount = computed(() =>
                 <div class="ead-item-n">{{ item.label }}</div>
                 <div class="ead-item-s">
                   <template v-if="item.needed">
-                    {{ item.eligibleTypes.length }} 类合格缓释物 · {{ boundCount(item) }} 个属性绑定
+                    {{ item.eligibleTypes.length }} 类合格缓释物，{{ boundCount(item) }} 个属性绑定
                   </template>
                   <template v-else>未启用缓释配置</template>
                 </div>
@@ -569,8 +569,7 @@ const neededCount = computed(() =>
               <div>
                 <b>{{ product.label }}</b>
                 <div class="dim" style="font-size: 11px; margin-top: 2px">
-                  产品编码 {{ product.code }} · 标准字段 {{ product.fields.length }} 个 ·
-                  可用于缓释的源表列 {{ product.sourceColumns.flat.length }} 个
+                  产品编码 <span class="pg-code-sm">{{ product.code }}</span>，标准字段 {{ product.fields.length }} 个，可用于缓释的源表列 {{ product.sourceColumns.flat.length }} 个
                 </div>
               </div>
               <div style="flex: 1"></div>

@@ -161,10 +161,6 @@ async function removeSelected(rows) {
 
 <template>
   <p v-if="batch.state.text" class="notice" :class="batch.state.kind">{{ batch.state.text }}</p>
-  <div class="inline-fields" style="margin-bottom: 12px">
-    <input v-model="q" type="search" placeholder="条款编号、标题、制度或制度版本" />
-    <button type="button" class="btn sm primary" @click="create">新建</button>
-  </div>
   <AsyncView ref="view" :key="q" :load="load">
     <template #default="{ data }">
       <div class="panel">
@@ -172,6 +168,8 @@ async function removeSelected(rows) {
           <h3>监管条款</h3>
           <span class="sub">{{ data.length }} 条</span>
           <span class="spacer"></span>
+          <input v-model="q" class="pg-search" type="search" placeholder="条款编号、标题、制度或制度版本" aria-label="搜索条款" />
+          <button type="button" class="btn sm primary" @click="create">新建</button>
           <button type="button" class="btn sm danger" :disabled="!pick.visibleIds(data).length" @click="removeSelected(data)">删除所选</button>
         </div>
         <div class="panel-body tight">
@@ -183,9 +181,12 @@ async function removeSelected(rows) {
               </tr>
             </thead>
             <tbody>
+              <tr v-if="!data.length">
+                <td colspan="7" class="pg-empty">还没有条款。新建一条，录入条款编号、标题和原文。</td>
+              </tr>
               <tr v-for="row in data" :key="row.id" class="clickable" @click="edit(row)">
                 <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" @change="pick.toggle(row.id)" /></td>
-                <td class="mono">{{ row.clause }}</td>
+                <td class="pg-code">{{ row.clause }}</td>
                 <td>{{ row.title }}</td>
                 <td>{{ row.docVersion }}</td>
                 <td>{{ row.jurisdiction }}</td>

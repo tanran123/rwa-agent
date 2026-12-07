@@ -4,6 +4,7 @@ import {
   createRuleDocument, fetchRuleDocument, saveRuleDocument
 } from "@/api/config";
 import { askConfirm } from "@/utils/confirm";
+import { mappingSourceType } from "@/utils/mappingSteps";
 
 const props = defineProps({
   registry: { type: Object, default: null },
@@ -454,7 +455,7 @@ async function save() {
       return {
         source_field: link.source,
         target_field: link.target,
-        source_type: source.type || "string",
+        source_type: mappingSourceType(source.type),
         target_type: exposureType(target),
         transform: { type: "direct" },
         required: true,

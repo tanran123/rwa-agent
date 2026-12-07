@@ -415,7 +415,7 @@ async function rerun() {
           <div class="ead-left-head">
             <b>产品清单</b>
             <div class="dim" style="font-size: 11px; margin-top: 2px">
-              来自产品标准字段配置 · 共 {{ scopedProducts(data).length }} 个产品
+              来自产品标准字段配置，共 {{ scopedProducts(data).length }} 个产品
             </div>
           </div>
           <div class="ead-list">
@@ -440,14 +440,13 @@ async function rerun() {
                     style="margin-left: 6px; font-size: 9.5px"
                   >{{ item.side === "on" ? "表内" : "表外" }}</span>
                 </div>
-                <div class="ead-item-s">{{ item.fields.length }} 个标准字段 · {{ item.rules.length }} 条规则</div>
+                <div class="ead-item-s">{{ item.fields.length }} 个标准字段，{{ item.rules.length }} 条规则</div>
               </div>
               <span class="tag" :class="statusOf(item).cls">{{ statusOf(item).text }}</span>
             </div>
           </div>
           <div class="ead-left-foot">
             <div class="dim" style="font-size: 11px; line-height: 1.7">
-              已保存的配置来自 ead_product_config / ead_product_rule 两张表。<br>
               改动先留在页面上，点右上角「保存全部配置」才写库。
             </div>
           </div>
@@ -459,7 +458,7 @@ async function rerun() {
               <div>
                 <b>{{ product.label }}</b>
                 <div class="dim" style="font-size: 11px; margin-top: 2px">
-                  产品编码 {{ product.code }} · 可用标准字段 {{ product.fields.length }} 个
+                  产品编码 <span class="pg-code-sm">{{ product.code }}</span>，可用标准字段 {{ product.fields.length }} 个
                 </div>
               </div>
               <div style="flex: 1"></div>
@@ -549,9 +548,9 @@ async function rerun() {
 
                   <div v-for="(rule, index) in product.rules" :key="rule.id" class="ead-card" style="margin-top: 12px">
                     <div class="ead-card-head">
-                      <span class="tag brand">第 {{ index + 1 }} 条</span>
+                      <span class="ead-rule-no">第 {{ index + 1 }} 条</span>
                       <span class="ead-card-n">{{ rule.name }}</span>
-                      <span class="mono dim" style="font-size: 11px">{{ rule.id }}</span>
+                      <span class="ead-rule-id pg-code-sm">{{ rule.id }}</span>
                       <span class="tag" :class="rule.status === 'published' ? 'ok' : 'muted'">
                         {{ rule.status === "published" ? "已发布" : "草稿" }}
                       </span>
@@ -616,9 +615,9 @@ async function rerun() {
                         </label>
                       </div>
 
-                      <div class="panel" style="margin-bottom: 0">
-                        <div class="panel-head"><h3>计算公式</h3></div>
-                        <div class="panel-body">
+                      <section class="ead-formula">
+                        <h4>计算公式</h4>
+                        <div class="ead-formula-body">
                           <label class="field">公式（左侧写 EAD =，右侧引用本产品标准字段）
                             <textarea
                               :ref="(el) => { areas[rule.id] = el }"
@@ -711,7 +710,7 @@ async function rerun() {
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </section>
 
                       <div class="grid c3">
                         <label class="field">计算精度（小数位）
@@ -842,3 +841,16 @@ async function rerun() {
     <div v-if="toast" class="toasts"><div class="toast ok">{{ toast }}</div></div>
   </Teleport>
 </template>
+
+<style scoped>
+.ead-rule-no {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ead-rule-id { color: var(--muted); }
+.ead-formula {
+  margin-top: 14px; padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+.ead-formula h4 { margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--text); }
+</style>

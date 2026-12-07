@@ -153,6 +153,12 @@ def _normalize_fields(parsed: dict, payload: dict, warnings: list[str]) -> list[
             "labelEn": _text(item.get("labelEn") or item.get("label_en")) or _text(previous.get("labelEn") or previous.get("label_en")),
             "group": group,
             "type": field_type,
+            "standardCode": _text(
+                item.get("standardCode")
+                or item.get("standard_code")
+                or previous.get("standardCode")
+                or previous.get("standard_code")
+            ),
             "inputMode": mode,
             "defaultValue": default_value,
             "required": bool(item.get("required", previous.get("required", False))),
@@ -287,6 +293,7 @@ def standard_field_view(field: dict) -> dict:
         "labelEn": _text(field.get("labelEn") or field.get("label_en")),
         "group": _text(field.get("group")),
         "type": _text(field.get("type")) or "string",
+        "standardCode": _text(field.get("standardCode") or field.get("standard_code")),
         "inputMode": mode if mode in _INPUT_MODES else "manual",
         "defaultValue": _text(field.get("defaultValue") if field.get("defaultValue") is not None else field.get("default_value"), 400),
         "required": bool(field.get("required")),

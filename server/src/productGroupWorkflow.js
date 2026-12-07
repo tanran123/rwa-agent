@@ -2,6 +2,7 @@
 import http from "node:http";
 import { query } from "./db.js";
 import { buildProductAssistContext } from "./productAssist.js";
+import { createSSEFrameParser } from "./sse.js";
 import {
   createOrGetSession, getSession, readSession, recordRunResult, recordRunStart,
   sessionOwnerMatches, sessionScopeMatches, beginRun, endRun
@@ -47,6 +48,10 @@ function groupContextFor(context, body, action) {
     existingStandardFields: context.existingStandardFields,
     existingMappings: context.existingMappings,
     dictionaries: context.dictionaries,
+    dataStandards: context.dataStandards || [],
+    dataStandardIndex: context.dataStandardIndex || [],
+    contextVersion: context.contextVersion || {},
+    issues: Array.isArray(body.issues) ? body.issues.slice(0, 50) : [],
     messages: Array.isArray(body.messages) ? body.messages.slice(-20) : [],
     currentProposal: body.currentProposal || null,
     previousProposal: body.previousProposal || null,
@@ -62,6 +67,9 @@ function groupContextFor(context, body, action) {
     proposalId: String(body.proposalId || ""),
     draftDigest: String(body.draftDigest || ""),
     baseDraftDigest: String(body.baseDraftDigest || ""),
+    inputFingerprint: String(body.inputFingerprint || ""),
+    batchTaskId: String(body.batchTaskId || ""),
+    groupTaskId: String(body.groupTaskId || ""),
     approvalStatus: String(body.approvalStatus || ""),
     draftStandardFields: Array.isArray(body.draftStandardFields) ? body.draftStandardFields : [],
     draftMappings: Array.isArray(body.draftMappings) ? body.draftMappings : []
@@ -91,16 +99,21 @@ async function persistRun(row) {
 
 async function persistProposal(row, result) {
   try {
+    const versionRows = await query(
+      "SELECT COALESCE(MAX(version_no), 0) + 1 AS next_version FROM product_group_proposal WHERE session_id = ? AND group_id = ?",
+      [row.sessionId || "", row.groupId || ""]
+    );
+    const versionNo = Number(versionRows[0] && versionRows[0].next_version) || 1;
     await query(
       `INSERT INTO product_group_proposal
         (id, proposal_id, session_id, run_id, thread_id, rule_version_id, rule_version, product_family, group_id,
          version_no, proposal_json, diff_json, review_json, conflicts_json, status, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE proposal_json = VALUES(proposal_json), diff_json = VALUES(diff_json),
          review_json = VALUES(review_json), conflicts_json = VALUES(conflicts_json), status = VALUES(status)`,
       [
         row.id, row.proposalId, row.sessionId || "", row.runId, row.threadId, row.ruleVersionId || "", row.version || "",
-        row.family || "", row.groupId || "", jsonText(result.proposal || null), jsonText(result.diff || null),
+        row.family || "", row.groupId || "", versionNo, jsonText(result.proposal || null), jsonText(result.diff || null),
         jsonText(result.reviewFindings || []), jsonText(result.conflicts || []),
         result.requiresApproval ? "approval_required" : "ready", row.actor || "", stamp()
       ]
@@ -122,19 +135,6 @@ async function persistProposal(row, result) {
   } catch (err) {
     console.error("[product-group-proposal]", err.message);
   }
-}
-
-function parseFrame(frame) {
-  let event = "message";
-  const data = [];
-  frame.split("\n").forEach((line) => {
-    if (line.startsWith("event:")) event = line.slice(6).trim();
-    else if (line.startsWith("data:")) data.push(line.slice(5).trim());
-  });
-  if (!data.length) return null;
-  let payload = null;
-  try { payload = JSON.parse(data.join("\n")); } catch { payload = { text: data.join("\n") }; }
-  return { event, payload };
 }
 
 function abortError(message) {
@@ -256,6 +256,8 @@ function trimGroupPayload(payload, body) {
     (out.targetFields || []).forEach((field) => {
       const standard = field.profile && field.profile.standardField;
       if (standard && standard.name) names.add(standard.name);
+      const candidates = field.profile && Array.isArray(field.profile.candidates) ? field.profile.candidates : [];
+      candidates.forEach((candidate) => { if (candidate && candidate.name) names.add(candidate.name); });
     });
     (out.currentProposal && out.currentProposal.decisions || []).forEach((item) => {
       if (item.standardField && item.standardField.name) names.add(item.standardField.name);
@@ -452,31 +454,38 @@ export async function streamGroupWorkflow(ctx, body, llm, options = {}) {
       }, UPSTREAM_IDLE_MS);
     };
     touchUpstream();
-    let buffer = "";
     let upstreamError = "";
+    const parser = createSSEFrameParser((parsed) => {
+      if (parsed.event === "result") finalResult = parsed.payload;
+      if (parsed.event === "error") upstreamError = parsed.payload.error || "分组智能配置失败";
+      if (parsed.event === "intent") row.intent = parsed.payload.intent && parsed.payload.intent.type || "";
+    });
     upstream.setEncoding("utf8");
     upstream.on("data", (chunk) => {
       touchUpstream();
       if (ctx.res.writableEnded) return;
       ctx.res.write(chunk);
-      buffer += chunk;
-      let index = buffer.indexOf("\n\n");
-      while (index >= 0) {
-        const frame = buffer.slice(0, index);
-        buffer = buffer.slice(index + 2);
-        const parsed = parseFrame(frame);
-        if (parsed && parsed.event === "result") finalResult = parsed.payload;
-        if (parsed && parsed.event === "error") upstreamError = parsed.payload.error || "分组智能配置失败";
-        if (parsed && parsed.event === "intent") row.intent = parsed.payload.intent && parsed.payload.intent.type || "";
-        index = buffer.indexOf("\n\n");
-      }
+      parser.push(chunk);
     });
     await drain(upstream);
-    if (buffer.trim()) {
-      const parsed = parseFrame(buffer);
-      if (parsed && parsed.event === "result") finalResult = parsed.payload;
-    }
+    parser.flush();
     if (finalResult) {
+      const proposalMeta = {
+        proposalId: finalResult.proposalId || row.proposalId,
+        runId: row.runId,
+        sessionId,
+        batchTaskId: payload.batchTaskId || "",
+        groupTaskId: payload.groupTaskId || "",
+        baseDraftDigest: payload.baseDraftDigest || payload.draftDigest || "",
+        inputFingerprint: payload.inputFingerprint || payload.draftDigest || "",
+        generatedAt: stamp(),
+        contextVersion: context.contextVersion || {},
+        status: finalResult.requiresApproval ? "approval_required" : "ready"
+      };
+      finalResult.proposalMeta = proposalMeta;
+      if (finalResult.proposal && typeof finalResult.proposal === "object") {
+        finalResult.proposal.meta = proposalMeta;
+      }
       row.status = finalResult.status || "completed";
       row.proposalId = finalResult.proposalId || row.proposalId;
       row.intent = finalResult.intent || row.intent;
@@ -543,6 +552,60 @@ export async function streamGroupWorkflow(ctx, body, llm, options = {}) {
 export async function readGroupRun(runId) {
   const rows = await query("SELECT * FROM product_group_run WHERE run_id = ? OR id = ? LIMIT 1", [runId, runId]);
   return rows[0] || null;
+}
+
+function parseJson(value) {
+  if (value == null) return null;
+  if (typeof value === "object") return value;
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+export async function updateGroupProposalStatus(proposalId, body = {}) {
+  const id = String(proposalId || "");
+  const rows = await query(
+    "SELECT * FROM product_group_proposal WHERE proposal_id = ? OR id = ? LIMIT 1",
+    [id, id]
+  );
+  const row = rows[0];
+  if (!row) throw Object.assign(new Error("没有这个分组建议"), { status: 404 });
+  const allowed = ["ready", "accepted", "partial", "ignored", "stale", "approval_required"];
+  const nextStatus = allowed.includes(String(body.status || "")) ? String(body.status) : "ready";
+  const actor = String(body.actor || "").trim();
+  const note = String(body.note || "").slice(0, 500);
+  const targetFields = Array.isArray(body.targetFields) ? body.targetFields.map(String).filter(Boolean) : [];
+  await query(
+    "UPDATE product_group_proposal SET status = ? WHERE proposal_id = ? OR id = ?",
+    [nextStatus, id, id]
+  );
+  const proposal = parseJson(row.proposal_json) || {};
+  const decisions = Array.isArray(proposal.decisions) ? proposal.decisions : [];
+  const targets = targetFields.length
+    ? targetFields
+    : decisions.map((decision) => String(decision && decision.targetField || "")).filter(Boolean);
+  await query(
+    "DELETE FROM product_group_decision_audit WHERE proposal_id = ? AND action IN ('accepted','partial','ignored','stale')",
+    [row.proposal_id || id]
+  );
+  for (const target of targets) {
+    const decision = decisions.find((item) => String(item && item.targetField || "") === target) || null;
+    try {
+      await query(
+        `INSERT INTO product_group_decision_audit
+          (proposal_id, group_id, target_field, decision_type, action, before_json, after_json, actor, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          row.proposal_id || id, row.group_id || "", target,
+          String(decision && decision.decisionType || ""), nextStatus,
+          jsonText({ status: row.status || "" }),
+          jsonText({ status: nextStatus, targetFields: targets, note }),
+          actor, stamp()
+        ]
+      );
+    } catch (err) {
+      console.error("[product-group-status-audit]", err.message);
+    }
+  }
+  return { proposalId: row.proposal_id || id, status: nextStatus, targetFields: targets, note };
 }
 
 export async function readGroupProposal(proposalId) {

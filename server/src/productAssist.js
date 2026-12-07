@@ -8,11 +8,20 @@ function json(value) {
   return value;
 }
 
-function docsFor(version, kind) {
-  return query(
-    "SELECT id, name, doc_version, body FROM rule_document WHERE rule_version = ? AND kind = ? ORDER BY name",
+async function docsFor(version, kind) {
+  // 先按元数据排序，再按 id 取 body。风险权重 V4 的 body 很大，
+  // 直接把 body 放进 ORDER BY 会触发 MySQL ER_OUT_OF_SORTMEMORY。
+  const rows = await query(
+    "SELECT id, name, doc_version FROM rule_document WHERE rule_version = ? AND kind = ? ORDER BY name",
     [version, kind]
   );
+  if (!rows.length) return [];
+  const bodyRows = await query(
+    "SELECT id, body FROM rule_document WHERE id IN (?)",
+    [rows.map((row) => row.id)]
+  );
+  const bodies = new Map(bodyRows.map((row) => [row.id, row.body]));
+  return rows.map((row) => ({ ...row, body: bodies.get(row.id) }));
 }
 
 function classLabels(doc) {
@@ -40,6 +49,34 @@ function conditionClassValues(condition, out) {
   if (condition.not) conditionClassValues(condition.not, out);
 }
 
+/**
+ * 分类规则的暴露类型在 result.exposure_class 上，权重规则在 when 上。
+ * 只看 when 会把「现金」这类分类规则当成所有暴露类型都适用；
+ * 分组节点（如 CLS600 银行类）没有自己的 result，就用子节点实际产出的类型。
+ */
+function descendantClasses(nodes) {
+  const out = new Set();
+  (nodes || []).forEach((node) => {
+    if (!node || typeof node !== "object") return;
+    if (node.result && node.result.exposure_class) out.add(String(node.result.exposure_class));
+    descendantClasses(node.children).forEach((code) => out.add(code));
+    if (node.otherwise) descendantClasses([node.otherwise]).forEach((code) => out.add(code));
+  });
+  return out;
+}
+
+function nodeClasses(node, inherited) {
+  const own = new Set();
+  conditionClassValues(node && node.when, own);
+  const produced = node && node.result && node.result.exposure_class;
+  if (produced) own.add(String(produced));
+  if (own.size) return own;
+  const descendants = descendantClasses(node && node.children);
+  if (node && node.otherwise) descendantClasses([node.otherwise]).forEach((code) => descendants.add(code));
+  if (descendants.size) return descendants;
+  return inherited;
+}
+
 function conditionFields(condition, out) {
   if (!condition || typeof condition !== "object") return;
   if (typeof condition.field === "string" && condition.field) out.add(condition.field);
@@ -64,9 +101,7 @@ function scopedFieldNames(docs, selected) {
   const walk = (nodes, inherited) => {
     (nodes || []).forEach((node) => {
       if (!node || typeof node !== "object") return;
-      const own = new Set();
-      conditionClassValues(node.when, own);
-      const classes = own.size ? own : inherited;
+      const classes = nodeClasses(node, inherited);
       const inScope = !classes.size || Array.from(classes).some((code) => selected.has(code));
       if (inScope) {
         (node.fields || []).forEach((name) => { if (name) found.add(name); });
@@ -226,18 +261,34 @@ function usageMap(documents) {
   const push = (name, item) => {
     if (!name) return;
     if (!map[name]) map[name] = [];
-    if (!map[name].some((entry) => (
+    const found = map[name].find((entry) => (
       entry.kind === item.kind
       && entry.ruleId === item.ruleId
       && entry.path === item.path
-      && entry.whenText === item.whenText
-    ))) map[name].push(item);
+    ));
+    // 同一规则里一个字段可能既是条件、又是结果输入；按 kind+ruleId+path 合并角色。
+    if (found) {
+      item.roles.forEach((role) => {
+        if (!found.roles.includes(role)) found.roles.push(role);
+      });
+      item.classes.forEach((code) => {
+        if (!found.classes.includes(code)) found.classes.push(code);
+      });
+      if (!found.whenText && item.whenText) found.whenText = item.whenText;
+      if (!found.note && item.note) found.note = item.note;
+      if (!found.article && item.article) found.article = item.article;
+      return;
+    }
+    map[name].push(item);
   };
-  const walk = (nodes, kind, parents) => {
+  const walk = (nodes, kind, parents, inheritedClasses) => {
     (nodes || []).forEach((node) => {
       if (!node || typeof node !== "object") return;
       const ruleId = node.id || "";
       const nodePath = parents.concat(ruleId || node.label || "未命名");
+      // 子规则没有写暴露类型时继承父规则的条件；分类规则用 result.exposure_class。
+      const classes = nodeClasses(node, inheritedClasses);
+      const classList = Array.from(classes);
       const base = {
         kind,
         ruleId,
@@ -245,15 +296,25 @@ function usageMap(documents) {
         path: nodePath.join(" › "),
         whenText: conditionText(node.when),
         note: clip(node.note || (node.result && node.result.note) || "", 240),
-        article: (node.regulatory_basis && node.regulatory_basis.article) || ""
+        article: (node.regulatory_basis && node.regulatory_basis.article) || "",
+        classes: classList.slice(),
+        roles: []
       };
       const names = new Set(node.fields || []);
-      conditionFields(node.when, names);
-      names.forEach((name) => push(name, { ...base }));
+      names.forEach((name) => push(name, { ...base, roles: ["field"] }));
+      const conditionNames = new Set();
+      conditionFields(node.when, conditionNames);
+      conditionNames.forEach((name) => push(name, { ...base, roles: ["condition"] }));
+      const inputNames = new Set();
+      inputRefs(node.result, inputNames);
+      inputRefs(node.parameter_lookup, inputNames);
+      inputNames.forEach((name) => push(name, { ...base, roles: ["input"] }));
       (node.adjustments || []).forEach((adjustment, index) => {
         if (!adjustment || typeof adjustment !== "object") return;
+        const adjustmentClasses = nodeClasses(adjustment, classes);
         const adjNames = new Set(adjustment.fields || []);
         conditionFields(adjustment.when, adjNames);
+        inputRefs(adjustment.result, adjNames);
         const path = base.path + " › 调整 " + (index + 1);
         const item = {
           kind,
@@ -262,15 +323,48 @@ function usageMap(documents) {
           path,
           whenText: conditionText(adjustment.when),
           note: clip(adjustment.note || adjustment.label || (adjustment.result && adjustment.result.note) || "", 240),
-          article: (adjustment.regulatory_basis && adjustment.regulatory_basis.article) || base.article
+          article: (adjustment.regulatory_basis && adjustment.regulatory_basis.article) || base.article,
+          classes: adjustmentClasses.size ? Array.from(adjustmentClasses) : classList.slice(),
+          roles: ["adjustment"]
         };
         adjNames.forEach((name) => push(name, { ...item }));
       });
-      walk(node.children, kind, nodePath);
-      if (node.otherwise) walk([node.otherwise], kind, nodePath);
+      walk(node.children, kind, nodePath, classes);
+      if (node.otherwise) walk([node.otherwise], kind, nodePath, classes);
     });
   };
-  documents.forEach(([doc, kind]) => walk((doc && doc.rules) || [], kind, []));
+  documents.forEach(([doc, kind]) => walk((doc && doc.rules) || [], kind, [], new Set()));
+  // 系统计算字段的输入字段不会直接出现在规则条件里，但同样是映射范围的一部分。
+  // 给它们补一条派生用途，避免字段画像显示「未被任何规则引用」。
+  documents.forEach(([doc, kind]) => {
+    (doc && doc.fields ? doc.fields : []).forEach((field) => {
+      if (!field || !field.name || !field.derivation) return;
+      const inputs = derivationInputs(field.derivation);
+      if (!inputs.length) return;
+      const ownUsage = map[field.name] || [];
+      const classes = Array.from(new Set(ownUsage.flatMap((item) => item.classes || [])));
+      const profile = derivationView(field.derivation);
+      inputs.forEach((input) => {
+        push(input, {
+          kind,
+          ruleId: "calc:" + field.name,
+          ruleLabel: field.label || field.name,
+          path: "系统计算 · " + (field.label || field.name) + "（" + field.name + "）",
+          whenText: conditionText(field.derivation.when || null),
+          note: clip(
+            field.derivation.note
+            || field.derivation.description
+            || (profile && profile.summary)
+            || ("系统计算字段 " + (field.label || field.name) + " 的派生输入"),
+            240
+          ),
+          article: (field.regulatory_basis && field.regulatory_basis.article) || "",
+          classes,
+          roles: ["derivation"]
+        });
+      });
+    });
+  });
   return map;
 }
 
@@ -297,10 +391,12 @@ function buildGroupPlan(
   standardGroups,
   mappingByTarget,
   standardByName,
-  dictionaryByCode
+  dictionaryByCode,
+  standardsByCode
 ) {
   const usages = usageMap(documents);
   const meta = groupMetaOf(documents);
+  const standardPool = Array.from(standardByName.values());
   const groups = new Map();
   allTargets.forEach((field) => {
     if (field.externalInput) return;
@@ -324,10 +420,14 @@ function buildGroupPlan(
       ? (dictionaryByCode && dictionaryByCode.get(field.dictionaryCode)) || null
       : null;
     const rules = usages[field.name] || [];
+    const dataStandard = field.standardCode ? (standardsByCode && standardsByCode.get(field.standardCode)) || null : null;
+    const candidates = standardCandidates(field, standardPool, standardsByCode || new Map());
     groups.get(groupId).fields.push({
       name: field.name,
       label: field.label,
       type: field.type,
+      standardCode: field.standardCode || "",
+      unit: field.unit || "",
       required: field.required,
       options: field.options || [],
       systemCalc: field.systemCalc,
@@ -345,6 +445,9 @@ function buildGroupPlan(
         options: field.options || [],
         dictionary,
         dictionaryCode: field.dictionaryCode || "",
+        standardCode: field.standardCode || "",
+        dataStandard,
+        candidates,
         systemCalc: field.systemCalc === true,
         derivation: derivationView(field.derivation),
         parameterRefs: field.parameterRefs || [],
@@ -354,8 +457,11 @@ function buildGroupPlan(
         standardField: standard ? {
           name: standard.name,
           label: standard.label,
+          type: standard.type || "string",
+          standardCode: standard.standardCode || "",
           inputMode: standard.inputMode,
-          defaultValue: standard.defaultValue || ""
+          defaultValue: standard.defaultValue || "",
+          dataStandard: standard.standardCode ? (standardsByCode && standardsByCode.get(standard.standardCode)) || null : null
         } : null
       }
     });
@@ -402,11 +508,12 @@ function targetFields(docs, mapping) {
       name: field.name,
       label: field.label || field.name,
       type: field.type || "string",
+      standardCode: field.standard_code || "",
       required: field.required === true,
       group: field.group || "",
       options: (field.options || []).slice(0, 50).map((item) => ({ code: item.code, label: item.label || item.code })),
       source: field.source || "column",
-      systemCalc: (field.source || "column") === "calc",
+      systemCalc: (field.source || "column") === "calc" || field.group === "RULE_OUTPUT",
       externalInput: (field.source || "column") === "external",
       preparedInput: (field.source || "column") === "prepared",
       meaning: clip(field.meaning || "", 600),
@@ -429,6 +536,7 @@ function targetFields(docs, mapping) {
       name: item.target_field,
       label: item.target_field,
       type: item.target_type || "string",
+      standardCode: item.target_standard || "",
       required: item.required === true,
       group: item.target_group || "",
       options: [],
@@ -476,14 +584,111 @@ function standardFieldView(field) {
     labelEn: field.label_en || field.labelEn || "",
     group: field.group || "",
     type: field.type || "string",
+    standardCode: field.standard_code || field.standardCode || "",
     inputMode: field.input_mode || (field.type === "constant" ? "default" : "manual"),
     sharedDefaults: field.shared_defaults === true,
     defaultValue: String(field.default_value ?? ""),
     required: !!field.required,
     dictionary: field.dictionary || "",
     enumValues: Array.isArray(field.enum_values) ? field.enum_values.slice(0, 20) : [],
+    aliases: Array.isArray(field.aliases) ? field.aliases.slice(0, 10) : [],
     description: clip(field.description || field.label || field.name, 100)
   };
+}
+
+function standardView(standard) {
+  if (!standard || !standard.standard_code) return null;
+  const domain = standard.domain || {};
+  return {
+    standard_code: standard.standard_code,
+    label: standard.label || standard.name || standard.standard_code,
+    value_type: standard.value_type || "",
+    unit: standard.unit || "",
+    precision: standard.precision == null ? null : standard.precision,
+    scale: standard.scale == null ? null : standard.scale,
+    format: standard.format || "",
+    dictionary: domain.dictionary || "",
+    options: (Array.isArray(domain.options) ? domain.options : []).slice(0, 50).map((option) => ({
+      code: option && option.code != null ? String(option.code) : "",
+      label: option && option.label != null ? String(option.label) : ""
+    })).filter((option) => option.code),
+    aliases: Array.isArray(standard.aliases) ? standard.aliases.slice(0, 10).map(String) : [],
+    default_missing_policy: standard.default_missing_policy || "",
+    description: clip(standard.description || standard.label || "", 200),
+    status: standard.status || "ACTIVE"
+  };
+}
+
+function typeCompatible(targetType, sourceType) {
+  const target = String(targetType || "string");
+  const source = String(sourceType || "string");
+  if (target === source) return true;
+  if (target === "string") return true;
+  if (["enum", "list"].includes(target) && ["enum", "list", "string"].includes(source)) return true;
+  return false;
+}
+
+/** 只从已有标准字段里挑候选，不生成新字段。 */
+function standardCandidates(target, standardFields, standardsByCode, limit = 4) {
+  if (!target || !target.name) return [];
+  const targetName = String(target.name || "").toLowerCase();
+  const targetLabel = String(target.label || "").toLowerCase();
+  const targetStandard = target.standardCode ? standardsByCode.get(target.standardCode) : null;
+  const rows = [];
+  (standardFields || []).forEach((field) => {
+    if (!field || !field.name) return;
+    const name = String(field.name || "").toLowerCase();
+    const label = String(field.label || "").toLowerCase();
+    const matched = [];
+    let score = 0;
+    if (name === targetName) { score += 100; matched.push("字段编码一致"); }
+    if (label && label === targetLabel) { score += 90; matched.push("中文名一致"); }
+    if (label && targetLabel && label !== targetLabel && (label.includes(targetLabel) || targetLabel.includes(label))) {
+      score += 45;
+      matched.push("名称相近");
+    }
+    const fieldStandard = field.standardCode ? standardsByCode.get(field.standardCode) : null;
+    if (target.standardCode && field.standardCode === target.standardCode) {
+      score += 85;
+      matched.push("同一数据标准");
+    }
+    if (targetStandard && fieldStandard && targetStandard.value_type && fieldStandard.value_type === targetStandard.value_type) {
+      score += 10;
+    }
+    if (Array.isArray(field.aliases) && field.aliases.some((alias) => String(alias).toLowerCase() === targetName)) {
+      score += 30;
+      matched.push("别名匹配");
+    }
+    const targetTokens = new Set(targetName.split("_").filter((token) => token.length > 2));
+    const fieldTokens = new Set(name.split("_").filter((token) => token.length > 2));
+    let overlap = 0;
+    targetTokens.forEach((token) => { if (fieldTokens.has(token)) overlap += 1; });
+    if (overlap) {
+      score += Math.min(45, overlap * 15);
+      matched.push("字段词根相近");
+    }
+    if (!score) return;
+    const compatible = typeCompatible(target.type, field.type);
+    if (!compatible) score -= 25;
+    rows.push({
+      name: field.name,
+      label: field.label || field.name,
+      type: field.type || "string",
+      standardCode: field.standardCode || "",
+      inputMode: field.inputMode || "manual",
+      dictionary: field.dictionary || "",
+      score: Math.max(0, Math.min(100, score)),
+      matchedBy: matched.join("、") || "类型/名称综合匹配",
+      compatible,
+      dataStandard: fieldStandard || null
+    });
+  });
+  rows.sort((left, right) => (
+    Number(right.compatible) - Number(left.compatible)
+    || right.score - left.score
+    || String(left.name).localeCompare(String(right.name))
+  ));
+  return rows.slice(0, limit);
 }
 
 function draftMappingView(item, docByTarget) {
@@ -559,10 +764,14 @@ export async function buildProductAssistContext({
   scopeClasses
 }) {
   if (!version) throw Object.assign(new Error("缺少监管版本"), { status: 400 });
-  const [registryRows, clsRows, rwRows] = await Promise.all([
+  const [registryRows, clsRows, rwRows, standardRows] = await Promise.all([
     query("SELECT id, body, revision FROM rule_document WHERE rule_version = ? AND kind = 'product_registry'", [version]),
     docsFor(version, "exposure_classification"),
-    docsFor(version, "risk_weight")
+    docsFor(version, "risk_weight"),
+    query(
+      "SELECT id, body, revision FROM rule_document WHERE rule_version = ? AND kind = 'data_standard' ORDER BY id DESC LIMIT 1",
+      [version]
+    )
   ]);
   const registry = registryRows
     .map((row) => ({ id: row.id, revision: row.revision, body: json(row.body) || {} }))
@@ -593,6 +802,9 @@ export async function buildProductAssistContext({
 
   const classification = clsRows[0] ? (json(clsRows[0].body) || {}) : {};
   const weight = rwRows[0] ? (json(rwRows[0].body) || {}) : {};
+  const standardDoc = standardRows[0] ? (json(standardRows[0].body) || {}) : {};
+  const allStandards = (standardDoc.standards || []).map(standardView).filter(Boolean);
+  const standardsByCode = new Map(allStandards.map((standard) => [standard.standard_code, standard]));
   const labels = Object.assign({}, classLabels(classification), classLabels(weight));
   const classes = (entry.candidate_exposure_classes || []).map((code) => ({
     code: String(code),
@@ -601,10 +813,17 @@ export async function buildProductAssistContext({
   }));
 
   const allTargets = targetFields([classification, weight], mappingDoc);
+  allTargets.forEach((field) => {
+    field.dataStandard = field.standardCode ? standardsByCode.get(field.standardCode) || null : null;
+  });
   // 字段映射页会把当前勾选的暴露类型传进来；没有传时沿用产品注册里保存的范围。
   const scopeCodes = Array.isArray(scopeClasses) ? scopeClasses : entry.candidate_exposure_classes;
   const selectedCodes = new Set((scopeCodes || []).map(String));
   const inScopeNames = scopedFieldNames([classification, weight], selectedCodes);
+  const scopeByClassNames = {};
+  Array.from(selectedCodes).forEach((code) => {
+    scopeByClassNames[code] = Array.from(scopedFieldNames([classification, weight], new Set([code])));
+  });
   const scopedTargets = inScopeNames.size
     ? allTargets.filter((field) => !field.systemCalc && !field.externalInput && (field.required || inScopeNames.has(field.name)))
     : allTargets.filter((field) => !field.systemCalc && !field.externalInput);
@@ -650,6 +869,9 @@ export async function buildProductAssistContext({
       if (values && values.size > 1) view.sharedDefaults = true;
       return view;
     });
+  existingStandardFields.forEach((field) => {
+    field.dataStandard = field.standardCode ? standardsByCode.get(field.standardCode) || null : null;
+  });
   const docMappingByTarget = new Map(
     (mappingDoc.mappings || [])
       .filter((item) => item && item.target_field)
@@ -679,8 +901,25 @@ export async function buildProductAssistContext({
     standardGroups,
     mappingByTarget,
     standardByName,
-    dictionaryByCode
+    dictionaryByCode,
+    standardsByCode
   );
+
+  const standardCodes = new Set();
+  allTargets.forEach((field) => { if (field.standardCode) standardCodes.add(field.standardCode); });
+  existingStandardFields.forEach((field) => { if (field.standardCode) standardCodes.add(field.standardCode); });
+  plan.forEach((group) => {
+    (group.fields || []).forEach((field) => {
+      const profile = field.profile || {};
+      if (profile.standardCode) standardCodes.add(profile.standardCode);
+      (profile.candidates || []).forEach((candidate) => { if (candidate.standardCode) standardCodes.add(candidate.standardCode); });
+      if (profile.standardField && profile.standardField.standardCode) standardCodes.add(profile.standardField.standardCode);
+    });
+  });
+  const dataStandards = Array.from(standardCodes)
+    .map((code) => standardsByCode.get(code))
+    .filter(Boolean)
+    .slice(0, 120);
 
   return {
     mode: mode || "generate_standard_fields",
@@ -697,6 +936,7 @@ export async function buildProductAssistContext({
       sourceSystem: mappingDoc.source_system || ""
     },
     exposureClasses: classes,
+    scopeByClassNames: scopeByClassNames,
     targetFields: targetList,
     externalInputs: allTargets
       .filter((field) => field.externalInput && (!inScopeNames.size || inScopeNames.has(field.name)))
@@ -717,12 +957,24 @@ export async function buildProductAssistContext({
     existingMappings,
     draftDirty: draftDirty === true,
     dictionaries: Array.from(dictionaryByCode.values()).slice(0, 80),
+    dataStandards,
+    dataStandardIndex: allStandards.map((standard) => ({
+      standard_code: standard.standard_code,
+      label: standard.label,
+      value_type: standard.value_type
+    })).slice(0, 400),
     similarProducts: similar,
     messages: Array.isArray(messages) ? messages.slice(-20) : [],
     currentProposal: currentProposal || null,
     revisions: {
       registry: registry.revision,
-      mapping: mappingRows[0] ? mappingRows[0].revision : null
+      mapping: mappingRows[0] ? mappingRows[0].revision : null,
+      dataStandard: standardRows[0] ? standardRows[0].revision : null
+    },
+    contextVersion: {
+      registry: registry.revision,
+      mapping: mappingRows[0] ? mappingRows[0].revision : null,
+      dataStandard: standardRows[0] ? standardRows[0].revision : null
     }
   };
 }

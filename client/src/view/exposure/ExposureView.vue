@@ -180,7 +180,6 @@ async function removeSelected(rows) {
           :class="{ active: (code || (data[0] && data[0].code)) === item.code }"
           @click="code = item.code"
         >{{ item.label }}</button>
-        <button type="button" class="btn sm primary" @click="create(data)">新建</button>
       </div>
       <AsyncView :key="code || (data[0] && data[0].code)" :load="() => loadRules(data)">
         <template #default="{ data: rules, reload }">
@@ -190,6 +189,7 @@ async function removeSelected(rows) {
               <span class="sub">{{ rules.length }} 条</span>
               <span class="spacer"></span>
               <button type="button" class="btn sm danger" :disabled="!pick.visibleIds(rules).length" @click="removeSelected(rules)">删除所选</button>
+              <button type="button" class="btn sm primary" @click="create(data)">新建</button>
             </div>
             <div class="panel-body tight">
               <table class="tbl compact">
@@ -200,6 +200,9 @@ async function removeSelected(rows) {
                   </tr>
                 </thead>
                 <tbody>
+                  <tr v-if="!rules.length">
+                    <td colspan="6" class="pg-empty">这个产品还没有专属规则。新建一条，把它挂到通用分类上。</td>
+                  </tr>
                   <tr v-for="row in rules" :key="row.id" class="clickable" @click="edit(row)">
                     <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" @change="pick.toggle(row.id)" /></td>
                     <td>{{ row.priority }}</td>

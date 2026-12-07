@@ -28,6 +28,47 @@ const selectedNodeId = ref("");
 const moreWeightRow = ref(null);
 const panoShellRef = ref(null);
 const hasRuleData = computed(() => !!props.classification && !!props.weight);
+
+const fallback = computed(() => {
+  const cls = (props.classification && props.classification.otherwise) || null;
+  const rw = (props.weight && props.weight.otherwise) || null;
+  if (!cls && !rw) return null;
+  return {
+    classCode: (cls && cls.exposure_class) || "OTHER",
+    className: (cls && cls.label) || "其他暴露",
+    classNote: (cls && cls.note) || "未命中任何分类规则，转人工复核",
+    weight: rw && Object.prototype.hasOwnProperty.call(rw, "risk_weight") ? rw.risk_weight : null,
+    weightNote: (rw && rw.note) || "无法确定适用监管权重，转人工复核",
+    reviewRequired: !!(
+      (cls && cls.attributes && cls.attributes.review_required) ||
+      (rw && rw.attributes && rw.attributes.review_required)
+    )
+  };
+});
+
+const fallbackWeightText = computed(() => {
+  const value = fallback.value ? fallback.value.weight : null;
+  if (value == null) return "人工复核";
+  if (typeof value === "number") return value + "%";
+  return String(value);
+});
+
+const missingMessage = computed(() => {
+  const hasClass = !!props.classification;
+  const hasWeight = !!props.weight;
+  const docs = props.docs || [];
+  const classDoc = docs.some((item) => item && item.kind === "exposure_classification");
+  const weightDoc = docs.some((item) => item && item.kind === "risk_weight");
+  if (!hasClass && !hasWeight) {
+    return classDoc || weightDoc
+      ? "这一版的分类规则和风险权重规则还没有内容。请在工作台补全两份规则文档。"
+      : "这一版还没有分类规则和风险权重规则文档。先在「监管规则维护工作台」的规则文档中配置并发布。";
+  }
+  if (!hasClass) {
+    return "这一版缺少分类规则（暴露分类）。分类矩阵、流程图和兜底暂不可见；请在工作台补全分类规则文档。";
+  }
+  return "这一版缺少风险权重规则。权重列、流程图和兜底暂不可见；请在工作台补全风险权重规则文档。";
+});
 const drawerTarget = computed(() => (isFullscreen.value && shellRef.value ? shellRef.value : "body"));
 const tableDetail = ref(null);
 const listDetail = ref(null);
@@ -423,13 +464,14 @@ function selectLane(key) {
       </div>
     </div>
 
-    <div v-if="!classification || !weight" class="notice warn">
-      当前版本还没有同时配置分类规则和风险权重规则，请先在规则配置中维护。
-    </div>
+    <div v-if="!classification || !weight" class="notice warn">{{ missingMessage }}</div>
 
     <template v-else>
       <div v-show="view === 'pano'" class="xp-view">
-        <p class="xp-hint">横向为处理阶段，纵向为业务分支；可横向滚动查看最右侧「权重输出」和「参数与名单」。点击分支名聚焦该路径，点击节点查看规则详情。</p>
+        <p class="xp-hint">横向为处理阶段，纵向为业务分支；最后一行是兜底（未命中时的分类与人工复核权重）。可横向滚动查看最右侧「权重输出」和「参数与名单」。点击分支名聚焦该路径，点击节点查看规则详情。</p>
+        <div v-if="fallback" class="xp-fallback-note">
+          <b>兜底</b> 未命中以上全部条件 → {{ fallback.classCode }} · {{ fallback.className }}；权重 {{ fallbackWeightText }}
+        </div>
         <div ref="panoShellRef" class="xp-pano-shell">
           <div class="xp-pano" :style="{ zoom: zoom }">
           <div class="xp-grid xp-head-row">
@@ -518,6 +560,24 @@ function selectLane(key) {
               </div>
             </div>
           </div>
+          <div v-if="fallback" class="xp-lane xp-fallback">
+            <div class="xp-lrow">
+              <div class="xp-lname">
+                <b>否则（兜底）</b>
+                <span>{{ fallback.classNote }}</span>
+              </div>
+              <div class="xp-cell"><div class="xp-entry">未命中以上全部条件</div></div>
+              <div class="xp-cell">
+                <span class="xp-nchip cls">
+                  <i class="xp-dot warn"></i><span class="id">{{ fallback.classCode }}</span><span class="lb">{{ fallback.className }}</span>
+                </span>
+              </div>
+              <div class="xp-cell"><span class="xp-empty">—</span></div>
+              <div class="xp-cell"><span class="xp-otag m">风险权重 · {{ fallbackWeightText }}</span></div>
+              <div class="xp-cell"><span class="xp-otag m">{{ fallback.weightNote }}</span></div>
+              <div class="xp-cell"><span class="xp-empty">—</span></div>
+            </div>
+          </div>
         </div>
         <div v-if="focusedLane" class="xp-path">
           <template v-for="lane in scopedLanes.filter((item) => item.key === focusedLane)" :key="lane.key">
@@ -541,12 +601,16 @@ function selectLane(key) {
         <p class="xp-hint">行 = 监管暴露类别，列 = 判断阶段；单元格内为实际节点，点击查看。共享权重路径单独标注，便于比较类别差异。</p>
         <div class="xp-mx-head">
           <h2>分类矩阵</h2>
-          <span class="sub">{{ scopedMatrix.length }} 个暴露类别 · 点击节点查看规则</span>
+          <span class="sub">{{ scopedMatrix.length }} 个暴露类别 + 兜底 1 行 · 点击节点查看规则</span>
           <div class="xp-legend">
             <span><i style="background: var(--accent)"></i>分类节点</span>
             <span><i style="background: var(--violet)"></i>权重节点</span>
             <span><i style="background: #b45309"></i>参数表 / 共享路径</span>
+            <span><i style="background: #b45309; opacity:.5"></i>兜底 / 否则</span>
           </div>
+        </div>
+        <div v-if="fallback" class="xp-fallback-note">
+          <b>兜底</b> 未命中以上全部条件 → {{ fallback.classCode }} · {{ fallback.className }}；权重 {{ fallbackWeightText }}
         </div>
         <div class="xp-mx-wrap">
           <table class="xp-mx">
@@ -575,6 +639,14 @@ function selectLane(key) {
                   <button v-for="(text, index) in row.out" :key="index" type="button" class="xp-otag" :class="isTableOutput(text) ? 't' : 'f'" @click="openOutput(text)">{{ text }}</button>
                   <span v-if="!row.out.length" class="xp-empty">—</span>
                 </td>
+              </tr>
+              <tr v-if="fallback" class="xp-mx-fallback">
+                <td class="cls"><b>{{ fallback.classCode }}</b><span>{{ fallback.className }}（兜底）</span></td>
+                <td class="lane">否则（兜底）</td>
+                <td><span class="xp-empty">未命中以上全部条件</span></td>
+                <td><span class="xp-empty">—</span></td>
+                <td><span class="xp-otag m">{{ fallbackWeightText }}</span></td>
+                <td><span class="xp-otag m">{{ fallback.weightNote }}</span></td>
               </tr>
             </tbody>
           </table>
@@ -656,6 +728,12 @@ function selectLane(key) {
                   </template>
                 </div>
               </div>
+            </div>
+            <div v-if="fallback" class="xp-flow-fallback">
+              <b>否则（兜底）</b>
+              <span>未命中以上全部条件 → {{ fallback.classCode }} · {{ fallback.className }}</span>
+              <span>风险权重：{{ fallbackWeightText }}</span>
+              <span class="dim">{{ fallback.weightNote }}</span>
             </div>
             <div class="xp-flow-legend">
               <span><i style="background: #0e7490"></i>输入</span>

@@ -1,19 +1,22 @@
 <script setup>
 import { computed, ref } from "vue";
+import { ISSUE_CATEGORY_LABELS, ISSUE_STATUS_LABELS } from "@/utils/mappingAgent";
 
 const props = defineProps({
   issues: { type: Array, default: () => [] },
   allClear: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
-  readOnly: { type: Boolean, default: false }
+  readOnly: { type: Boolean, default: false },
+  emptyText: { type: String, default: "还没有可处理的事项。先生成本组建议。" }
 });
-const emit = defineEmits(["action", "acknowledge"]);
+const emit = defineEmits(["action", "acknowledge", "secondary"]);
 
 const expanded = ref(true);
 
 const summary = computed(() => {
   const counts = { blocking: 0, missing: 0, pending: 0, low: 0 };
   props.issues.forEach((issue) => {
+    if (issue.status === "acknowledged") return;
     if (counts[issue.kind] != null) counts[issue.kind] += 1;
   });
   const parts = [];
@@ -30,7 +33,23 @@ function act(issue) {
     emit("action", { key: "apply-issue-finding", finding: issue.finding });
     return;
   }
+  if (issue.action === "fix" && issue.raw && issue.raw.suggestion) {
+    emit("action", { key: "issue-action", issue });
+    return;
+  }
   emit("action", { key: "issue-action", issue });
+}
+
+function reopen(issue) {
+  emit("action", { key: "reopen-issue", issue });
+}
+
+function categoryLabel(issue) {
+  return ISSUE_CATEGORY_LABELS[issue.category] || "配置问题";
+}
+
+function statusLabel(issue) {
+  return ISSUE_STATUS_LABELS[issue.status] || issue.status || "";
 }
 </script>
 
@@ -56,21 +75,30 @@ function act(issue) {
       </div>
 
       <div v-else class="pgis-list">
-        <div v-for="issue in issues" :key="issue.id" class="pgis-item" :class="issue.kind">
+        <div v-for="issue in issues" :key="issue.id" class="pgis-item" :class="[issue.kind, issue.status]">
           <div class="pgis-line">
             <span class="mono pgis-field">{{ issue.targetField || "本组" }}</span>
-            <span class="pgis-tag" :class="issue.tone">{{ issue.tag }}</span>
+            <span class="pgis-tag" :class="issue.tone">{{ issue.tag || "规则检查" }}</span>
+            <span v-if="issue.category" class="pgis-tag gray">{{ categoryLabel(issue) }}</span>
             <span class="spacer"></span>
             <span class="pgis-zh">{{ issue.targetLabel }}</span>
+          </div>
+          <div class="pgis-line pgis-meta-line">
+            <span v-if="issue.status && issue.status !== 'open'" class="pgis-status" :class="issue.status">{{ statusLabel(issue) }}</span>
+            <span v-if="issue.source === 'model'" class="pgis-source">模型提示</span>
+            <span v-else-if="issue.source === 'review'" class="pgis-source">配置检查</span>
+            <span v-else class="pgis-source">规则检查</span>
           </div>
           <div class="pgis-msg">{{ issue.message }}</div>
           <div class="pgis-actions">
             <button type="button" class="pgis-link" :disabled="issue.action === 'fix' && (loading || readOnly)" @click="act(issue)">{{ issue.actionLabel }} →</button>
+            <button v-if="issue.secondaryActionLabel" type="button" class="pgis-link" @click="emit('secondary', issue)">{{ issue.secondaryActionLabel }}</button>
+            <button v-if="issue.status === 'acknowledged' && !readOnly" type="button" class="pgis-link" @click="reopen(issue)">重新打开</button>
             <span class="spacer"></span>
-            <button v-if="issue.severity !== 'error'" type="button" class="pgis-ack" @click="emit('acknowledge', issue)">确认无误</button>
+            <button v-if="issue.severity !== 'error' && issue.status !== 'acknowledged' && issue.status !== 'accepted' && !readOnly" type="button" class="pgis-ack" @click="emit('acknowledge', issue)">确认保留</button>
           </div>
         </div>
-        <p v-if="!issues.length" class="pgis-empty">还没有可处理的事项。先生成本组建议。</p>
+        <p v-if="!issues.length" class="pgis-empty">{{ emptyText }}</p>
       </div>
     </div>
   </section>
@@ -99,6 +127,14 @@ function act(issue) {
 .pgis-tag.blue { background: #eff6ff; color: #1d4ed8; }
 .pgis-tag.gray { background: #f1f5f9; color: #64748b; }
 .pgis-zh { flex: 0 0 auto; color: #94a3b8; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgis-meta-line { gap: 4px; margin-top: 2px; }
+.pgis-source { color: #94a3b8; font-size: 9px; }
+.pgis-status { padding: 0 5px; border-radius: 3px; background: #f1f5f9; color: #64748b; font-size: 9px; line-height: 15px; white-space: nowrap; }
+.pgis-status.accepted { background: #ebf5f1; color: #14533e; }
+.pgis-status.acknowledged { background: #f1f5f9; color: #64748b; }
+.pgis-status.reopened { background: #fff1f2; color: #be123c; }
+.pgis-item.acknowledged { opacity: .78; }
+.pgis-item.acknowledged .pgis-field { color: #64748b; }
 .pgis-msg { margin: 2px 0 4px; color: #64748b; font-size: 10px; line-height: 1.55; word-break: break-word; }
 .pgis-actions { display: flex; align-items: center; gap: 6px; }
 .pgis-actions .spacer { flex: 1; }

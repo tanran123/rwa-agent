@@ -306,6 +306,9 @@ export function approveRequirement(store, input = {}) {
 const REQUIREMENT_PATCH_FIELDS = new Set([
   'title', 'description', 'type', 'priority', 'businessReason',
   'acceptanceCriteria', 'parentRequirementId', 'owner', 'relatedCode', 'source',
+  'businessPurpose', 'users', 'scenarios', 'process', 'inputs', 'systemLogic',
+  'rules', 'outputs', 'dataImpact', 'exceptions', 'relatedFunctions',
+  'sourceRefs', 'openQuestions', 'confidence',
 ])
 
 export function updateRequirement(store, input = {}) {
@@ -452,6 +455,10 @@ export function approveTestpoint(store, input = {}) {
 const TESTPOINT_PATCH_FIELDS = new Set([
   'title', 'objective', 'scenario', 'dimension', 'priority',
   'riskLevel', 'requirementIds', 'sourceEvidence', 'expectedCoverage',
+  'purpose', 'background', 'scope', 'preconditions', 'testData',
+  'steps', 'expectedResults', 'passCriteria', 'failCriteria',
+  'exceptions', 'basis', 'method', 'evidenceRequirements',
+  'relatedIds', 'source', 'confidence',
 ])
 
 export function updateTestpoint(store, input = {}) {

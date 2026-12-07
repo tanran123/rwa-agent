@@ -79,14 +79,15 @@ function permissions(row) {
 
 <template>
   <p v-if="note" class="notice info">{{ note }}</p>
-  <div class="inline-fields" style="margin-bottom: 12px">
-    <button type="button" class="btn sm primary" @click="create">＋ 新增角色</button>
-    <span class="sub">角色停用后，其下账号保留数据但无法登录。</span>
-  </div>
   <AsyncView ref="view" :load="load">
     <template #default="{ data }">
       <div class="panel">
-        <div class="panel-head"><h3>角色列表</h3><span class="sub">{{ data.length }} 个角色</span></div>
+        <div class="panel-head">
+          <h3>角色列表</h3>
+          <span class="sub">{{ data.length }} 个角色，停用后其下账号保留数据但无法登录</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm primary" @click="create">＋ 新增角色</button>
+        </div>
         <div class="panel-body tight">
           <table class="tbl compact">
             <thead>
@@ -96,7 +97,7 @@ function permissions(row) {
               <tr v-for="row in data" :key="row.id">
                 <td>
                   <strong>{{ row.name }}</strong>
-                  <div class="mono dim">{{ row.id }}{{ row.isSuper ? " · 内置" : "" }}</div>
+                  <div class="mono dim">{{ row.id }}{{ row.isSuper ? "，内置" : "" }}</div>
                 </td>
                 <td>{{ row.description || "—" }}</td>
                 <td style="text-align: right">{{ row.userCount }}</td>

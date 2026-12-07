@@ -292,7 +292,12 @@ async function removeFields(rows) {
   <p v-if="batch.state.text" class="notice" :class="batch.state.kind">{{ batch.state.text }}</p>
   <AsyncView ref="productsView" :load="loadProducts">
     <template #default="{ data }">
-      <div class="field-actions">
+      <div class="fields-head">
+        <div>
+          <h3>产品</h3>
+          <span class="sub">共 {{ data.length }} 个产品，选中一个查看标准字段</span>
+        </div>
+        <span class="spacer"></span>
         <button type="button" class="btn sm danger" :disabled="!productPick.visibleIds(data, 'code').length" @click="removeProducts(data)">删除所选</button>
         <button type="button" class="btn sm primary" @click="createProductRow">新建产品</button>
       </div>
@@ -320,7 +325,7 @@ async function removeFields(rows) {
           <div class="fmeta">
             <span>{{ item.fieldCount }} 个标准字段</span>
             <span>{{ item.system }}</span>
-            <span class="tag" :class="item.onboarding === 'manual' ? 'warn' : 'muted'">{{ item.onboarding === 'manual' ? '人工录入' : '列式导入' }}</span>
+            <span>{{ item.onboarding === "manual" ? "人工录入" : "列式导入" }}</span>
           </div>
           <div class="field-actions">
             <button type="button" class="btn sm" @click.stop="editProduct(item)">编辑</button>
@@ -331,8 +336,8 @@ async function removeFields(rows) {
         <template #default="{ data: fields }">
           <div class="panel">
             <div class="panel-head">
-              <h3>{{ current(data).label }} · 标准字段配置</h3>
-              <span class="sub">{{ fields.length }} 个字段，其中 {{ fields.filter((row) => row.required).length }} 个必填 · 关联监管规则版本 {{ current(data).ruleVersion }}</span>
+              <h3>{{ current(data).label }}的标准字段</h3>
+              <span class="sub">{{ fields.length }} 个字段，其中 {{ fields.filter((row) => row.required).length }} 个必填，关联监管规则版本 {{ current(data).ruleVersion }}</span>
               <span class="spacer"></span>
               <button type="button" class="btn sm danger" :disabled="!fieldPick.visibleIds(fields, 'code').length" @click="removeFields(fields)">删除所选</button>
               <button type="button" class="btn sm primary" :disabled="!code" @click="createFieldRow">新建字段</button>
@@ -351,7 +356,7 @@ async function removeFields(rows) {
                     <td class="mono">{{ row.code }}</td>
                     <td>{{ row.name }}</td>
                     <td class="mono">{{ row.stdField || "—" }}</td>
-                    <td><span class="tag outline">{{ row.type }}{{ row.unit ? " · " + row.unit : "" }}</span></td>
+                    <td><span class="tag outline">{{ row.type }}{{ row.unit ? "，" + row.unit : "" }}</span></td>
                     <td><span class="tag" :class="row.required ? 'danger' : 'muted'">{{ row.required ? "必填" : "选填" }}</span></td>
                     <td>{{ row.sourceSystem }}</td>
                     <td class="mono">{{ row.sourceField }}</td>
@@ -472,3 +477,12 @@ async function removeFields(rows) {
     </template>
   </RuleForm>
 </template>
+
+<style scoped>
+.fields-head {
+  display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+.fields-head h3 { margin: 0; font-size: 15px; letter-spacing: -.015em; }
+.fields-head .sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+</style>

@@ -12,3 +12,10 @@ export function configStatusLabel(value) {
   if (!text) return "—";
   return CONFIG_STATUS_LABELS[text.toUpperCase()] || text;
 }
+
+/** 已发布版本的配置状态一定是已发布；避免配置状态字段回写滞后时显示成旧状态。 */
+export function effectiveConfigStatus(version) {
+  if (!version) return "";
+  if (version.status === "published") return "PUBLISHED";
+  return version.configStatus || "";
+}

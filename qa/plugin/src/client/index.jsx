@@ -8,12 +8,13 @@ const PAGE_SIZE = 25
 export const inject = ['slots']
 
 const SECTIONS = [
-  ['ai-ops', 'AI 工作总览'],
-  ['tasks', '待我处理'],
-  ['assets', '测试资料'],
-  ['changes', '变更影响'],
-  ['executions', '测试执行'],
-  ['quality', '质量与版本管理'],
+  ['home', '工作台首页'],
+  ['start', '开始检查'],
+  ['changes', '修改影响检查'],
+  ['scope', '功能与检查范围'],
+  ['issues', '问题跟踪'],
+  ['reports', '检查报告'],
+  ['settings', '系统设置'],
 ]
 
 const ASSET_TABS = [
@@ -27,19 +28,21 @@ const ASSET_TABS = [
 function normalizeTab(tab) {
   if (!tab) return 'ops'
   if (tab === 'overview') return 'ops'
-  if (tab === 'governance' || tab === 'm01') return 'tasks'
+  if (tab === 'governance' || tab === 'm01' || tab === 'tasks') return 'start'
   if (tab === 'proposals') return 'changes'
-  if (tab === 'report') return 'quality'
-  if (tab === 'assets') return 'cases'
+  if (tab === 'report' || tab === 'executions' || tab === 'quality') return 'reports'
+  if (tab === 'assets') return 'scope'
   return tab
 }
 
 function sectionOfTab(tab) {
-  if (['requirements', 'testpoints', 'cases', 'trace', 'gaps'].includes(tab)) return 'assets'
-  if (['governance', 'm01'].includes(tab)) return 'tasks'
+  if (['requirements', 'testpoints', 'cases', 'trace', 'gaps', 'scope'].includes(tab)) return 'scope'
+  if (['governance', 'm01', 'tasks', 'start'].includes(tab)) return 'start'
   if (tab === 'proposals') return 'changes'
-  if (tab === 'report') return 'quality'
-  if (tab === 'overview' || tab === 'ops') return 'ai-ops'
+  if (['report', 'reports', 'executions', 'quality'].includes(tab)) return 'reports'
+  if (tab === 'issues') return 'issues'
+  if (tab === 'settings') return 'settings'
+  if (tab === 'overview' || tab === 'ops') return 'home'
   return tab
 }
 
@@ -797,6 +800,7 @@ function ScheduleCard({ schedules }) {
 
 function BatchPanel({ module, batch, batches, onCreate, onConfirm, onAction, onSelectBatch, busy }) {
   const [mode, setMode] = useState('FORMAL_BATCH')
+  const [prompt, setPrompt] = useState('')
   const active = batch && ['PLANNED', 'QUEUED', 'RUNNING', 'PAUSED', 'INTERRUPTED'].includes(batch.status)
   const isDaily = batch && batch.mode === 'DAILY_BATCH'
   const running = (batch?.items || []).find((item) => item.status === 'RUNNING')
@@ -811,7 +815,7 @@ function BatchPanel({ module, batch, batches, onCreate, onConfirm, onAction, onS
           <option value="FORMAL_BATCH">正式批次（只执行正式版本）</option>
           <option value="DAILY_BATCH">日常检查（非正式结论）</option>
         </select>
-        <button type="button" className="rqa-btn" disabled={busy || active} onClick={() => onCreate(mode)}>生成测试计划</button>
+        <button type="button" className="rqa-btn" disabled={busy || active} onClick={() => onCreate(mode, prompt)}>生成测试计划</button>
         {(batches || []).length ? (
           <select className="rqa-select" value={batch?.requestId || ''} onChange={(event) => onSelectBatch(event.target.value)}>
             {(batches || []).map((item) => (
@@ -822,6 +826,10 @@ function BatchPanel({ module, batch, batches, onCreate, onConfirm, onAction, onS
           </select>
         ) : null}
         <span className="rqa-muted">AI 选择案例；排除项必须说明原因。</span>
+      </div>
+      <div className="rqa-filter">
+        <input className="rqa-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="用一句话描述测试目标（可选）" disabled={busy || active} />
+        <span className="rqa-muted">示例：全面测试 M01 监管规则配置模块</span>
       </div>
       {batch ? (
         <div className="rqa-batch">
@@ -843,6 +851,13 @@ function BatchPanel({ module, batch, batches, onCreate, onConfirm, onAction, onS
           <div className="rqa-muted">
             案例总数 {batch.plan?.counts?.total || 0} · 已确认 {batch.plan?.counts?.confirmed || 0} · 自动化 {batch.plan?.counts?.automated || 0} · 正式版本覆盖 {batch.plan?.counts?.formalCoverage || 0}
           </div>
+          {batch.ai ? (
+            <details className="rqa-batch-details" open>
+              <summary>AI 测试任务说明（{batch.ai.status === 'READY' ? 'DSH AI 已生成' : '确定性兜底'}）</summary>
+              <div className="rqa-hint">{batch.ai.summary}</div>
+              {batch.ai.error ? <div className="rqa-muted">AI 状态：{batch.ai.error}</div> : null}
+            </details>
+          ) : null}
           {running ? <div className="rqa-hint">正在执行：{running.caseId} · {running.title}</div> : null}
           {batch.status === 'PLANNED' ? (
             <div className="rqa-task-actions">
@@ -1077,6 +1092,252 @@ function OpsView({ module, ops, onOpen, onGovernanceAction, onCreateBaseline, on
             还没有 P1 自主权策略。当前 Candidate Baseline 由确定性质量门禁生成；APPROVED 仍只能由本人令牌确认。
           </div>
         )}
+      </section>
+    </div>
+  )
+}
+
+const SCOPE_FIELDS = {
+  requirement: [
+    ['businessPurpose', '业务目的'], ['users', '使用人员'], ['scenarios', '业务场景'],
+    ['process', '操作流程'], ['inputs', '输入内容'], ['systemLogic', '系统处理逻辑'],
+    ['rules', '业务规则'], ['outputs', '输出结果'], ['dataImpact', '数据影响'],
+    ['exceptions', '异常情况'], ['relatedFunctions', '关联功能'], ['sourceRefs', '需求依据'],
+    ['openQuestions', '待确认问题'], ['description', '需求说明'], ['acceptanceCriteria', '验收标准'],
+  ],
+  testpoint: [
+    ['purpose', '检查目的'], ['background', '业务背景'], ['scope', '检查范围'],
+    ['preconditions', '前置条件'], ['testData', '检查数据'], ['steps', '操作步骤'],
+    ['expectedResults', '预期结果'], ['passCriteria', '通过标准'], ['failCriteria', '不通过标准'],
+    ['exceptions', '异常场景'], ['basis', '检查依据'], ['method', '检查方式'],
+    ['evidenceRequirements', '证据要求'], ['relatedIds', '关联检查点'],
+  ],
+}
+
+function scopeValue(value) {
+  if (Array.isArray(value)) {
+    if (value.length && typeof value[0] === 'object') return JSON.stringify(value, null, 2)
+    return value.join('\n')
+  }
+  if (value && typeof value === 'object') return JSON.stringify(value, null, 2)
+  return value == null ? '' : String(value)
+}
+
+function ScopeWorkspace({ module }) {
+  const [data, setData] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const [detail, setDetail] = useState(null)
+  const [draft, setDraft] = useState({})
+  const [editing, setEditing] = useState(false)
+  const [instruction, setInstruction] = useState('')
+  const [suggestion, setSuggestion] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const loadList = useCallback(async () => {
+    try {
+      setData(await getJson('/scope' + moduleQuery(module)))
+    } catch (err) { setError(err.message) }
+  }, [module])
+
+  const open = useCallback(async (type, id) => {
+    setSelected({ type, id })
+    setEditing(false)
+    setSuggestion(null)
+    setError('')
+    try {
+      const result = await getJson('/scope/' + type + '/' + encodeURIComponent(id))
+      setDetail(result)
+      setDraft({ ...result.entity })
+    } catch (err) { setError(err.message) }
+  }, [])
+
+  useEffect(() => { loadList() }, [loadList])
+  useEffect(() => {
+    if (data && !selected) {
+      const first = (data.requirements || [])[0]
+      if (first) open('requirement', first.id)
+    }
+  }, [data, selected, open])
+
+  const fields = selected ? SCOPE_FIELDS[selected.type] || [] : []
+  const entity = detail && detail.entity ? detail.entity : null
+
+  const save = async () => {
+    if (!entity || !selected) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const patch = {}
+      for (const [field] of fields) {
+        const value = draft[field]
+        if (value === undefined) continue
+        let next = value
+        if (typeof value === 'string') {
+          const trimmed = value.trim()
+          if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+            try { next = JSON.parse(trimmed) } catch { next = value }
+          } else if (['steps', 'testData', 'preconditions', 'expectedResults', 'acceptanceCriteria', 'sourceRefs', 'openQuestions', 'relatedIds', 'relatedFunctions', 'evidenceRequirements', 'users', 'scenarios', 'rules'].includes(field)) {
+            next = trimmed ? trimmed.split('\n').map((item) => item.trim()).filter(Boolean) : []
+          }
+        }
+        patch[field] = next
+      }
+      await writeJson('/scope/' + selected.type + '/' + encodeURIComponent(selected.id), 'PATCH', { patch, expectedVersion: entity.version || 1, note: '业务人员直接编辑' })
+      setEditing(false)
+      setNotice('已保存；未确认内容不会自动进入正式检查版本')
+      await open(selected.type, selected.id)
+      await loadList()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  const refine = async () => {
+    if (!entity || !selected || !instruction.trim()) return
+    setBusy(true); setError(''); setSuggestion(null); setNotice('')
+    try {
+      const result = await writeJson('/ai/refine', 'POST', { targetType: selected.type, targetId: selected.id, instruction })
+      setSuggestion(result.suggestion)
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  const applySuggestion = async () => {
+    if (!suggestion || !selected) return
+    setBusy(true); setError('')
+    try {
+      await writeJson('/scope/' + selected.type + '/' + encodeURIComponent(selected.id), 'PATCH', {
+        patch: suggestion.patch,
+        expectedVersion: entity.version || 1,
+        note: 'AI 修改建议，经业务人员确认',
+      })
+      setSuggestion(null)
+      setInstruction('')
+      setNotice('AI 修改已确认保存；版本已更新')
+      await open(selected.type, selected.id)
+      await loadList()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  if (!data) return <Loading />
+  return (
+    <div className="rqa-scope">
+      <aside className="rqa-scope-tree">
+        <div className="rqa-card-head"><h3>需求与检查点</h3><button type="button" className="rqa-btn" onClick={loadList}>刷新</button></div>
+        {(data.requirements || []).map((req) => (
+          <div key={req.id} className="rqa-scope-group">
+            <button type="button" className={'rqa-scope-item' + (selected && selected.type === 'requirement' && selected.id === req.id ? ' on' : '')} onClick={() => open('requirement', req.id)}>
+              <span>{req.title}</span><span className="rqa-muted">{req.version}</span>
+            </button>
+            {(req.checkpoints || []).map((tp) => (
+              <button key={tp.id} type="button" className={'rqa-scope-item rqa-scope-child' + (selected && selected.type === 'testpoint' && selected.id === tp.id ? ' on' : '')} onClick={() => open('testpoint', tp.id)}>
+                <span>{tp.title}</span><Status value={tp.status} />
+              </button>
+            ))}
+          </div>
+        ))}
+      </aside>
+      <section className="rqa-scope-detail">
+        {error ? <div className="rqa-error">{error}</div> : null}
+        {notice ? <div className="rqa-hint">{notice}</div> : null}
+        {entity ? (
+          <>
+            <div className="rqa-card-head">
+              <div><h3>{entity.title}</h3><span className="rqa-mono">{entity.id}</span></div>
+              <div className="rqa-actions">
+                <Status value={entity.status} />
+                <button type="button" className="rqa-btn" onClick={() => setEditing((v) => !v)}>{editing ? '取消编辑' : '编辑内容'}</button>
+                {editing ? <button type="button" className="rqa-btn" disabled={busy} onClick={save}>保存新版本</button> : null}
+              </div>
+            </div>
+            <div className="rqa-muted">版本 {entity.version || 1} · 来源 {entity.source || '未标注'} · 可信度 {entity.confidence || '待核实'}</div>
+            <div className="rqa-scope-fields">
+              {fields.map(([field, label]) => (
+                <div className="rqa-scope-field" key={field}>
+                  <div className="rqa-scope-label">{label}</div>
+                  {editing ? (
+                    <textarea className="rqa-textarea" rows={field === 'steps' ? 6 : 3} value={scopeValue(draft[field])} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} />
+                  ) : (
+                    <div className="rqa-scope-value">{scopeValue(entity[field]) || <span className="rqa-muted">待完善</span>}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+            {(detail.versions || []).length ? (
+              <details className="rqa-batch-details"><summary>版本历史（{detail.versions.length}）</summary>
+                <table className="rqa-table"><thead><tr><th>版本</th><th>时间</th><th>原因</th></tr></thead><tbody>
+                  {detail.versions.slice().reverse().map((v) => <tr key={v.version}><td>{v.version}</td><td className="rqa-muted">{v.at}</td><td>{v.reason}</td></tr>)}
+                </tbody></table>
+              </details>
+            ) : null}
+          </>
+        ) : <Empty>从左侧选择需求或检查点。</Empty>}
+      </section>
+      <aside className="rqa-scope-ai">
+        <div className="rqa-card-head"><h3>AI 协作</h3></div>
+        <div className="rqa-muted">围绕当前选中的检查点修改，不会重写其他内容。</div>
+        <textarea className="rqa-textarea" rows={4} value={instruction} onChange={(event) => setInstruction(event.target.value)} placeholder="例如：把这条检查点写得更详细，增加异常场景和字段级预期结果" />
+        <button type="button" className="rqa-btn" disabled={busy || !entity || !instruction.trim()} onClick={refine}>请 AI 修改</button>
+        {suggestion ? (
+          <div className="rqa-suggestion">
+            <div className="rqa-hint">{suggestion.summary || 'AI 修改建议'}</div>
+            {(suggestion.questions || []).length ? <div className="rqa-muted">待确认：{suggestion.questions.join('；')}</div> : null}
+            <table className="rqa-table"><thead><tr><th>字段</th><th>修改前</th><th>修改后</th></tr></thead><tbody>
+              {(suggestion.diff || []).map((item) => <tr key={item.field}><td className="rqa-mono">{item.field}</td><td className="rqa-muted">{scopeValue(item.before)}</td><td>{scopeValue(item.after)}</td></tr>)}
+            </tbody></table>
+            <div className="rqa-task-actions">
+              <button type="button" className="rqa-btn" disabled={busy} onClick={applySuggestion}>确认保存</button>
+              <button type="button" className="rqa-btn" onClick={() => setSuggestion(null)}>拒绝</button>
+            </div>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+  )
+}
+
+function StartCheckPage({ module, batch, batches, onCreateBatch, onConfirmBatch, onBatchAction, onSelectBatch, busy }) {
+  return (
+    <div className="rqa-stack">
+      <section className="rqa-card">
+        <div className="rqa-card-head"><h3>开始检查</h3><span className="rqa-muted">用一句话告诉 AI 要检查什么</span></div>
+        <div className="rqa-hint">不需要输入案例编号、接口地址或数据库表名。AI 会先理解目标，再给出检查安排；确认后自动执行。</div>
+      </section>
+      <BatchPanel module={module} batch={batch} batches={batches} onCreate={onCreateBatch} onConfirm={onConfirmBatch} onAction={onBatchAction} onSelectBatch={onSelectBatch} busy={busy} />
+    </div>
+  )
+}
+
+function ReportsPage({ executions, quality, onApproveBaseline, onOpen, onRun, busy }) {
+  return (
+    <div className="rqa-stack">
+      <ExecutionsPage executions={executions} onRun={onRun} busy={busy} />
+      <QualityPage quality={quality} onApproveBaseline={onApproveBaseline} busy={busy} />
+    </div>
+  )
+}
+
+function IssuesPage() {
+  return (
+    <div className="rqa-stack">
+      <section className="rqa-card">
+        <div className="rqa-card-head"><h3>问题跟踪</h3><span className="rqa-muted">P1 接入</span></div>
+        <Empty>当前 P0 先完成检查闭环。问题跟踪将在 P1 接入，现有执行失败会保留证据和运行记录。</Empty>
+      </section>
+    </div>
+  )
+}
+
+function SettingsPage() {
+  return (
+    <div className="rqa-stack">
+      <section className="rqa-card">
+        <div className="rqa-card-head"><h3>系统设置</h3><span className="rqa-muted">只读</span></div>
+        <table className="rqa-table"><tbody>
+          <tr><td>运行宿主</td><td>DSH Desktop</td></tr>
+          <tr><td>AI 调用</td><td>DSH 内部模型（已通过探针）</td></tr>
+          <tr><td>测试环境</td><td>QA 隔离环境 rwa_qa</td></tr>
+          <tr><td>正式版本</td><td>仍需本人确认令牌</td></tr>
+          <tr><td>外部 Claude Code</td><td>不使用</td></tr>
+        </tbody></table>
       </section>
     </div>
   )
@@ -1784,11 +2045,15 @@ function Workbench() {
         const result = await getJson(path + listQuery({ module, q, status, priority, dimension, sort, page }))
         setData({ items: result.items || [], total: result.total || 0 })
       }
-      if (tab === 'ops' || tab === 'tasks') {
+      if (tab === 'ops' || tab === 'tasks' || tab === 'start') {
         setOps(await getJson('/ops'))
         const batchData = await getJson('/assistant/test-batches')
         setBatches(batchData.items || [])
         setBatch((batchData.items || [])[0] || null)
+      }
+      if (tab === 'reports') {
+        setExecutions(await getJson('/executions'))
+        setQuality(await getJson('/quality'))
       }
       if (tab === 'changes') {
         setChanges(await getJson('/changes'))
@@ -1964,11 +2229,11 @@ function Workbench() {
     }
   }, [])
 
-  const handleCreateBatch = useCallback(async (mode) => {
+  const handleCreateBatch = useCallback(async (mode, prompt) => {
     setWriteBusy(true)
     setNotice('')
     try {
-      const data = await writeJson('/assistant/test-batches', 'POST', { module: module || 'M01', mode })
+      const data = await writeJson('/ai/test-tasks', 'POST', { module: module || 'M01', mode, prompt: prompt || '' })
       setBatch(data.batch)
       setBatches((current) => [data.batch, ...current.filter((item) => item.requestId !== data.batch.requestId)])
       setNotice('测试计划已生成，请确认后开始')
@@ -2124,9 +2389,13 @@ function Workbench() {
 
   const activeSection = sectionOfTab(tab)
   const goSection = (key) => {
-    if (key === 'ai-ops') setTab('ops')
-    else if (key === 'tasks') setTab('tasks')
-    else if (key === 'assets') setTab(assetTab)
+    if (key === 'home') setTab('ops')
+    else if (key === 'start') setTab('start')
+    else if (key === 'changes') setTab('changes')
+    else if (key === 'scope') setTab('scope')
+    else if (key === 'issues') setTab('issues')
+    else if (key === 'reports') setTab('reports')
+    else if (key === 'settings') setTab('settings')
     else setTab(key)
     setPage(0)
   }
@@ -2227,6 +2496,11 @@ function Workbench() {
               />
             ) : null}
             {tab === 'ops' ? <OpsView module={module} ops={ops} onOpen={openDetail} onGovernanceAction={handleGovernanceAction} onCreateBaseline={handleCreateBaseline} onApproveBaseline={() => handleApproveBaseline()} onGoTasks={() => goSection('tasks')} batch={batch} batches={batches} onCreateBatch={handleCreateBatch} onConfirmBatch={handleConfirmBatch} onBatchAction={handleBatchAction} onSelectBatch={handleSelectBatch} busy={writeBusy} /> : null}
+            {tab === 'start' ? <StartCheckPage module={module} batch={batch} batches={batches} onCreateBatch={handleCreateBatch} onConfirmBatch={handleConfirmBatch} onBatchAction={handleBatchAction} onSelectBatch={handleSelectBatch} busy={writeBusy} /> : null}
+            {tab === 'scope' ? <ScopeWorkspace module={module} /> : null}
+            {tab === 'issues' ? <IssuesPage /> : null}
+            {tab === 'reports' ? <ReportsPage executions={executions} quality={quality} onApproveBaseline={handleApproveBaseline} onOpen={openDetail} onRun={handleRunExecution} busy={writeBusy} /> : null}
+            {tab === 'settings' ? <SettingsPage /> : null}
             {tab === 'tasks' ? <TasksPage ops={ops} onGovernanceAction={handleGovernanceAction} onOpen={openDetail} busy={writeBusy} /> : null}
             {tab === 'changes' ? <ChangesPage changes={changes.items || []} proposals={proposals} onApply={(proposal) => handleProposal(proposal, 'apply')} onReject={(proposal) => handleProposal(proposal, 'reject')} onOpen={openDetail} onScan={handleScanChanges} busy={writeBusy} /> : null}
             {tab === 'executions' ? <ExecutionsPage executions={executions} onRun={handleRunExecution} busy={writeBusy} /> : null}
@@ -2326,6 +2600,21 @@ const CSS = `
 .rqa-assistant { position:fixed; right:20px; bottom:18px; z-index:60; width:min(420px,92vw); max-height:70vh; display:flex; flex-direction:column; background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l1); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.22); overflow:hidden; }
 .rqa-assistant-body { padding:12px 14px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
 .rqa-assistant-request { border-top:1px solid var(--dsw-alias-border-l1); padding-top:8px; font-size:12px; line-height:1.5; }
+.rqa-scope { display:grid; grid-template-columns:260px minmax(0,1fr) 340px; gap:14px; align-items:start; }
+.rqa-scope-tree, .rqa-scope-detail, .rqa-scope-ai { background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l1); border-radius:12px; padding:12px 14px; min-width:0; }
+.rqa-scope-tree { max-height:calc(100vh - 210px); overflow:auto; }
+.rqa-scope-ai { max-height:calc(100vh - 210px); overflow:auto; display:flex; flex-direction:column; gap:8px; }
+.rqa-scope-group { display:flex; flex-direction:column; gap:2px; margin-bottom:8px; }
+.rqa-scope-item { display:flex; justify-content:space-between; align-items:center; gap:8px; border:0; background:transparent; color:var(--dsw-alias-label-primary); padding:7px 8px; border-radius:7px; text-align:left; font-size:12px; cursor:pointer; }
+.rqa-scope-item:hover { background:var(--dsw-alias-bg-layer-2); }
+.rqa-scope-item.on { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-brand-primary); }
+.rqa-scope-child { padding-left:20px; font-size:11px; color:var(--dsw-alias-label-secondary); }
+.rqa-scope-fields { display:flex; flex-direction:column; gap:2px; margin-top:10px; }
+.rqa-scope-field { display:grid; grid-template-columns:110px minmax(0,1fr); gap:10px; padding:7px 0; border-top:1px solid var(--dsw-alias-border-l1); }
+.rqa-scope-label { font-size:12px; color:var(--dsw-alias-label-secondary); }
+.rqa-scope-value { font-size:12px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
+.rqa-suggestion { display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--dsw-alias-border-l1); padding-top:8px; }
+@media (max-width:1200px){ .rqa-scope{grid-template-columns:1fr} .rqa-scope-tree,.rqa-scope-ai{max-height:none} }
 .rqa-tab { border:0; background:transparent; color:var(--dsw-alias-label-secondary); padding:10px 12px; font-size:12.5px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
 .rqa-tab.on { color:var(--dsw-alias-brand-primary); border-bottom-color:var(--dsw-alias-brand-primary); }
 .rqa-body { flex:1; min-height:0; overflow:auto; padding:16px 22px 28px; }

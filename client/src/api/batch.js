@@ -10,6 +10,20 @@ export const fetchBatch = (id) => request.get('/batches/' + id, { timeout: 60000
 
 export const fetchMeasure = () => request.get('/measure', { timeout: 60000 })
 
+export const fetchMeasureProductCatalog = (params = {}) => request.get('/measure/product-catalog', { params, timeout: 60000 })
+
+export const fetchMeasureImportBatch = (id) => request.get('/measure/import-batches/' + encodeURIComponent(id), { timeout: 60000 })
+
+export function measureTemplateUrl(params = {}) {
+  const query = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value == null || value === '') return
+    if (Array.isArray(value)) query.set(key, value.join(','))
+    else query.set(key, String(value))
+  })
+  return '/api/measure/template.xlsx?' + query.toString()
+}
+
 export const saveMeasureRun = (body) => request.post('/measure/runs', body, { timeout: 60000 })
 
 export const uploadWorkbook = (body) => request.post('/measure/workbook', body, { timeout: 120000 })

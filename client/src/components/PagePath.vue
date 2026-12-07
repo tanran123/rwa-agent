@@ -7,6 +7,13 @@ const route = useRoute();
 const router = useRouter();
 const { session, currentVersion } = useContext();
 
+const props = defineProps({
+  // 全屏工作区在路由标题之后追加一级，例如「标准字段与映射」。
+  leaf: { type: String, default: "" },
+  // 追加末级后，原路由标题变成可点击项，默认仍指向当前路径。
+  leafParent: { type: String, default: "" }
+});
+
 const onWorkbench = computed(() =>
   route.name === "version-workbench" || route.name === "version-new-workbench"
 );
@@ -32,7 +39,11 @@ const trail = computed(() => {
     items.push({ label: "监管规则配置管理", path: "/versions" });
     if (!onWorkbench.value) items.push({ label: "监管规则维护工作台", path: workbenchPath.value });
   }
-  if (route.meta.title) items.push({ label: route.meta.title, current: true });
+  if (route.meta.title) {
+    if (props.leaf) items.push({ label: route.meta.title, path: props.leafParent || route.path });
+    else items.push({ label: route.meta.title, current: true });
+  }
+  if (props.leaf) items.push({ label: props.leaf, current: true });
   return items;
 });
 

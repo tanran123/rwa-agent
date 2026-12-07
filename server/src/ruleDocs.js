@@ -2,17 +2,18 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { query } from "./db.js";
+import { query, pool } from "./db.js";
 import {
   declaredRefs, upsertParameterTable, upsertReferenceList
 } from "./refData.js";
 import { resolveVersionRef } from "./ruleVersion.js";
-import { assertRevision, assertVersionWritable, recordRevision } from "./configAudit.js";
+import { assertAffected, assertRevision, assertVersionWritable, conflict, recordRevision } from "./configAudit.js";
 import { clearExposureCache } from "./exposureCache.js";
 import { createRuleConfigSnapshot } from "./ruleGovernance.js";
 import {
-  validateDataMapping, validateProductRegistry, validateRuleDocument, validateRulePair
+  validateDataMapping, validateDataStandard, validateProductRegistry, validateRuleDocument, validateRulePair
 } from "../lib/ruleset-validator.cjs";
+import { mappingTargetErrors } from "./mappingTargets.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const DOCS = join(ROOT, "docs", "信用风险规则");
@@ -21,7 +22,8 @@ const KIND_LABELS = {
   exposure_classification: "暴露分类规则",
   risk_weight: "风险权重规则",
   product_registry: "产品规则注册",
-  data_mapping: "数据字段映射"
+  data_mapping: "数据字段映射",
+  data_standard: "数据标准"
 };
 
 function bad(message) {
@@ -89,6 +91,15 @@ function countsOf(kind, body) {
       lists: 0
     };
   }
+  if (kind === "data_standard") {
+    return {
+      fields: ((body && body.standards) || []).length,
+      rules: 0,
+      nodes: 0,
+      tables: 0,
+      lists: 0
+    };
+  }
   return {
     fields: ((body && body.fields) || []).length,
     rules: ((body && body.rules) || []).length,
@@ -144,10 +155,39 @@ export async function ruleDocument(id) {
   return rows[0] ? present(rows[0], true) : null;
 }
 
+async function mappingTargetDocs(jurisdiction, ruleVersion) {
+  if (!jurisdiction || !ruleVersion) return [];
+  // rule_document.body 很大（风险权重 V4 约 600KB）。先只按元数据排序取最新 id，
+  // 再按 id 取 body；不要把 body 放进带 ORDER BY 的排序里，否则会触发 MySQL
+  // ER_OUT_OF_SORTMEMORY。
+  const rows = await query(
+    "SELECT kind, id, revision FROM rule_document WHERE jurisdiction = ? AND rule_version = ? AND kind IN ('exposure_classification', 'risk_weight') ORDER BY kind, revision DESC",
+    [jurisdiction, ruleVersion]
+  );
+  const latestIds = {};
+  rows.forEach((row) => {
+    if (!latestIds[row.kind]) latestIds[row.kind] = row.id;
+  });
+  const ids = Object.values(latestIds).filter(Boolean);
+  if (!ids.length) return [];
+  const bodyRows = await query(
+    "SELECT id, body FROM rule_document WHERE id IN (?)",
+    [ids]
+  );
+  const bodies = new Map(bodyRows.map((row) => [row.id, documentOf(row.body) || {}]));
+  return [
+    latestIds.exposure_classification ? bodies.get(latestIds.exposure_classification) : null,
+    latestIds.risk_weight ? bodies.get(latestIds.risk_weight) : null
+  ].filter(Boolean);
+}
+
 async function structuralErrors(kind, body, jurisdiction, ruleVersion) {
   const refs = jurisdiction ? await declaredRefs(jurisdiction, ruleVersion) : { tables: [], lists: [] };
   if (kind === "product_registry") return validateProductRegistry(body);
-  if (kind === "data_mapping") return validateDataMapping(body);
+  if (kind === "data_mapping") {
+    return validateDataMapping(body).concat(mappingTargetErrors(body, await mappingTargetDocs(jurisdiction, ruleVersion)));
+  }
+  if (kind === "data_standard") return validateDataStandard(body);
   return validateRuleDocument(body, refs);
 }
 
@@ -157,6 +197,9 @@ function metadataOf(body) {
   }
   if (body.mapping_name) {
     return { name: body.mapping_name, title: body.title || "", version: body.version || "", status: body.status || "DRAFT" };
+  }
+  if (body.standard_name) {
+    return { name: body.standard_name, title: body.title || "", version: body.version || "", status: body.status || "DRAFT" };
   }
   return { name: body.name || "", title: body.title || "", version: body.version || "", status: body.status || "DRAFT" };
 }
@@ -180,13 +223,20 @@ export async function createRuleDocument(input) {
   const exists = await query(DOC_SQL + " WHERE id = ?", [id]);
   if (exists[0]) bad("这个版本下已存在同名文档");
   const versionId = await resolveVersionRef(ruleVersion, jurisdiction);
-  await query(
-    `INSERT INTO rule_document
-       (id, jurisdiction, rule_version, kind, name, doc_version, status, title, body, updated_at,
-        rule_version_id, revision, content_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-    [id, jurisdiction, ruleVersion, kind, meta.name, row.docVersion, meta.status, meta.title, JSON.stringify(body), stamp(), versionId, hashOf(body)]
-  );
+  try {
+    await query(
+      `INSERT INTO rule_document
+         (id, jurisdiction, rule_version, kind, name, doc_version, status, title, body, updated_at,
+          rule_version_id, revision, content_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      [id, jurisdiction, ruleVersion, kind, meta.name, row.docVersion, meta.status, meta.title, JSON.stringify(body), stamp(), versionId, hashOf(body)]
+    );
+  } catch (err) {
+    if (err && err.code === "ER_DUP_ENTRY") {
+      throw conflict("这个版本下已存在同名文档，请刷新后重试");
+    }
+    throw err;
+  }
   clearExposureCache(versionId);
   await recordRevision({
     ruleVersionId: versionId, objectType: "rule_document", objectKey: kind + "|" + meta.name,
@@ -219,24 +269,34 @@ export async function saveRuleDocument(id, input) {
     if (taken[0]) bad("这个版本下已存在同名同版本文档");
   }
   const versionId = rows[0].rule_version_id || await resolveVersionRef(rows[0].rule_version, rows[0].jurisdiction);
-  await query(
-    `UPDATE rule_document
-        SET id = ?, name = ?, doc_version = ?, status = ?, title = ?, body = ?, updated_at = ?,
-            rule_version_id = ?, revision = revision + 1, content_hash = ?
-      WHERE id = ?`,
-    [
-      nextId,
-      nextName,
-      nextVersion,
-      meta.status || rows[0].status,
-      meta.title || rows[0].title,
-      JSON.stringify(body),
-      stamp(),
-      versionId,
-      hashOf(body),
-      id
-    ]
-  );
+  let updated;
+  try {
+    updated = await query(
+      `UPDATE rule_document
+          SET id = ?, name = ?, doc_version = ?, status = ?, title = ?, body = ?, updated_at = ?,
+              rule_version_id = ?, revision = revision + 1, content_hash = ?
+        WHERE id = ? AND revision = ?`,
+      [
+        nextId,
+        nextName,
+        nextVersion,
+        meta.status || rows[0].status,
+        meta.title || rows[0].title,
+        JSON.stringify(body),
+        stamp(),
+        versionId,
+        hashOf(body),
+        id,
+        rows[0].revision
+      ]
+    );
+  } catch (err) {
+    if (err && err.code === "ER_DUP_ENTRY") {
+      throw conflict("目标文档版本已被其他人创建，请刷新后重试");
+    }
+    throw err;
+  }
+  assertAffected(updated, "规则文档「" + rows[0].name + "」已被其他人修改，请刷新后再保存");
   clearExposureCache(versionId);
   await recordRevision({
     ruleVersionId: versionId, objectType: "rule_document", objectKey: rows[0].kind + "|" + nextName,
@@ -244,6 +304,143 @@ export async function saveRuleDocument(id, input) {
     after: { status: meta.status || rows[0].status, docVersion: nextVersion, hash: hashOf(body) }, actor: input.actor || ""
   });
   return ruleDocument(nextId);
+}
+
+/**
+ * 重置一个产品族的标准字段和映射关联。
+ * 结构校验要求 standard_fields / mappings 至少一项，所以重置不走 saveRuleDocument，
+ * 而是在一个事务里直接清空两份文档，避免出现字段已删、映射还在的半状态。
+ */
+export async function resetProductConfig({
+  version = "",
+  family = "",
+  entryIndex = -1,
+  keepGroups = true,
+  actor = ""
+} = {}) {
+  if (!version) bad("缺少监管版本");
+  if (!family) bad("缺少产品族");
+  const registryRows = await query(
+    DOC_SQL + " WHERE rule_version = ? AND kind = 'product_registry' ORDER BY id",
+    [version]
+  );
+  let registryRow = null;
+  let registryBody = null;
+  let entry = null;
+  let entryAt = -1;
+  for (const row of registryRows) {
+    const body = documentOf(row.body) || {};
+    const list = Array.isArray(body.product_mappings) ? body.product_mappings : [];
+    let index = list.findIndex((item) => item && item.product_family === family);
+    if (index < 0 && Number.isInteger(entryIndex) && entryIndex >= 0 && entryIndex < list.length) {
+      index = entryIndex;
+    }
+    if (index >= 0 && list[index]) {
+      registryRow = row;
+      registryBody = body;
+      entry = list[index];
+      entryAt = index;
+      break;
+    }
+  }
+  if (!registryRow || !entry) bad("没有找到产品 " + family);
+  const versionId = registryRow.rule_version_id || await resolveVersionRef(registryRow.rule_version, registryRow.jurisdiction);
+  await assertVersionWritable(versionId);
+
+  let mappingRow = null;
+  const mappingRef = String(entry.data_mapping_ref || "");
+  if (mappingRef) {
+    const rows = await query(
+      DOC_SQL + " WHERE rule_version = ? AND kind = 'data_mapping' AND name = ? ORDER BY id DESC LIMIT 1",
+      [version, mappingRef]
+    );
+    mappingRow = rows[0] || null;
+  }
+
+  let fieldsRemoved = 0;
+  let groupsRemoved = 0;
+  let mappingsRemoved = 0;
+  let registryRevision = null;
+  let mappingRevision = null;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [lockedRegistry] = await conn.query(DOC_SQL + " WHERE id = ? FOR UPDATE", [registryRow.id]);
+    if (!lockedRegistry[0]) bad("产品注册已被删除，请刷新后重试");
+    const nextRegistryBody = documentOf(lockedRegistry[0].body) || {};
+    const list = Array.isArray(nextRegistryBody.product_mappings) ? nextRegistryBody.product_mappings : [];
+    let index = list.findIndex((item) => item && item.product_family === family);
+    if (index < 0 && entryAt >= 0 && entryAt < list.length) index = entryAt;
+    if (index < 0 || !list[index]) bad("产品注册里没有找到产品 " + family);
+    fieldsRemoved = Array.isArray(list[index].standard_fields) ? list[index].standard_fields.length : 0;
+    groupsRemoved = keepGroups || !Array.isArray(list[index].standard_field_groups)
+      ? 0
+      : list[index].standard_field_groups.length;
+    list[index] = Object.assign({}, list[index], { standard_fields: [] });
+    if (!keepGroups) list[index].standard_field_groups = [];
+    nextRegistryBody.product_mappings = list;
+    registryRevision = (Number(lockedRegistry[0].revision) || 1) + 1;
+    await conn.query(
+      "UPDATE rule_document SET body = ?, updated_at = ?, revision = revision + 1, content_hash = ? WHERE id = ?",
+      [JSON.stringify(nextRegistryBody), stamp(), hashOf(nextRegistryBody), lockedRegistry[0].id]
+    );
+
+    if (mappingRow) {
+      const [lockedMapping] = await conn.query(DOC_SQL + " WHERE id = ? FOR UPDATE", [mappingRow.id]);
+      if (lockedMapping[0]) {
+        const nextMappingBody = documentOf(lockedMapping[0].body) || {};
+        mappingsRemoved = Array.isArray(nextMappingBody.mappings) ? nextMappingBody.mappings.length : 0;
+        nextMappingBody.mappings = [];
+        delete nextMappingBody.coverage;
+        mappingRevision = (Number(lockedMapping[0].revision) || 1) + 1;
+        await conn.query(
+          "UPDATE rule_document SET body = ?, updated_at = ?, revision = revision + 1, content_hash = ? WHERE id = ?",
+          [JSON.stringify(nextMappingBody), stamp(), hashOf(nextMappingBody), lockedMapping[0].id]
+        );
+      }
+    }
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+
+  clearExposureCache(versionId);
+  try {
+    await recordRevision({
+      ruleVersionId: versionId,
+      objectType: "rule_document",
+      objectKey: "product_registry|" + registryRow.name,
+      action: "RESET",
+      before: { fields: fieldsRemoved, groups: groupsRemoved },
+      after: { fields: 0, groups: keepGroups ? null : 0 },
+      actor
+    });
+    if (mappingRow) {
+      await recordRevision({
+        ruleVersionId: versionId,
+        objectType: "rule_document",
+        objectKey: "data_mapping|" + mappingRow.name,
+        action: "RESET",
+        before: { mappings: mappingsRemoved },
+        after: { mappings: 0 },
+        actor
+      });
+    }
+  } catch (err) {
+    // 重置已经提交；修订记录失败不反向影响结果。
+  }
+  return {
+    fieldsRemoved,
+    mappingsRemoved,
+    groupsRemoved,
+    groupsKept: keepGroups,
+    registryRevision,
+    mappingRevision,
+    mappingDocument: mappingRow ? mappingRow.name : ""
+  };
 }
 
 export async function deleteRuleDocument(id, actor = "") {
@@ -265,7 +462,12 @@ export async function validateRuleDocumentById(id) {
   const refs = await declaredRefs(rows[0].jurisdiction, rows[0].rule_version);
   let errors = [];
   if (rows[0].kind === "product_registry") errors = validateProductRegistry(doc);
-  else if (rows[0].kind === "data_mapping") errors = validateDataMapping(doc);
+  else if (rows[0].kind === "data_mapping") {
+    errors = validateDataMapping(doc).concat(
+      mappingTargetErrors(doc, await mappingTargetDocs(rows[0].jurisdiction, rows[0].rule_version))
+    );
+  }
+  else if (rows[0].kind === "data_standard") errors = validateDataStandard(doc);
   else errors = validateRuleDocument(doc, refs);
 
   if (rows[0].kind === "exposure_classification" || rows[0].kind === "risk_weight") {
@@ -289,7 +491,12 @@ export async function validateRuleBody({ kind = "", body, jurisdiction = "", rul
   if (!body || typeof body !== "object") bad("body 必须是 JSON 对象");
   let errors = [];
   if (kind === "product_registry") errors = validateProductRegistry(body);
-  else if (kind === "data_mapping") errors = validateDataMapping(body);
+  else if (kind === "data_mapping") {
+    errors = validateDataMapping(body).concat(
+      mappingTargetErrors(body, await mappingTargetDocs(jurisdiction, ruleVersion))
+    );
+  }
+  else if (kind === "data_standard") errors = validateDataStandard(body);
   else {
     const refs = jurisdiction ? await declaredRefs(jurisdiction, ruleVersion) : { tables: [], lists: [] };
     errors = validateRuleDocument(body, refs);

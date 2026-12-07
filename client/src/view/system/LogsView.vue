@@ -60,7 +60,7 @@ function exportLogs(data) {
       <div class="panel">
         <div class="panel-head">
           <h3>{{ tab === "login" ? "登录日志" : "操作日志" }}</h3>
-          <span class="sub">按时间倒序 · 最近 200 条</span>
+          <span class="sub">按时间倒序，最近 200 条</span>
         </div>
         <div class="panel-body tight">
           <table v-if="tab === 'login'" class="tbl compact">

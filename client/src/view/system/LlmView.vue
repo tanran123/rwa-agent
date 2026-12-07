@@ -116,7 +116,7 @@ async function makeDefault(row) {
 async function test(row) {
   try {
     const result = await testLlmConfig(row.id, { owner: owner.value, actor: actor() });
-    note.value = `连接成功 · ${result.model} · 模拟延迟 ${result.latencyMs} ms · 鉴权 ${result.auth} · ${result.at}`;
+    note.value = `连接成功，${result.model}，模拟延迟 ${result.latencyMs} ms，鉴权 ${result.auth}，${result.at}`;
     noteKind.value = "ok";
     await refresh();
   } catch (err) {
@@ -128,15 +128,18 @@ async function test(row) {
 
 <template>
   <p class="notice info">
-    当前账号：<b>{{ me.name }}</b>（{{ me.username }}）· 仅显示本账号的模型配置。API Key 只回传掩码；编辑时留空表示不修改。启用后，本账号的对话、规则助手、决策树和计量助手直接使用这里的模型。
+    当前账号：<b>{{ me.name }}</b>（{{ me.username }}），仅显示本账号的模型配置。API Key 只回传掩码；编辑时留空表示不修改。启用后，本账号的对话、规则助手、决策树和计量助手直接使用这里的模型。
   </p>
   <p v-if="note" class="notice" :class="noteKind">{{ note }}</p>
 
   <AsyncView ref="view" :load="load">
     <template #default="{ data }">
-      <div class="inline-fields" style="margin-bottom: 12px">
+      <div class="llm-toolbar">
+        <div>
+          <h3>模型服务</h3>
+          <span class="sub">{{ data.length }} 个配置，每个账号只能维护自己的模型服务</span>
+        </div>
         <button type="button" class="btn sm primary" @click="create">＋ 新增配置</button>
-        <span class="sub">{{ data.length }} 个配置 · 每个账号只能维护自己的模型服务</span>
       </div>
 
       <div v-if="!data.length" class="panel">
@@ -154,7 +157,7 @@ async function test(row) {
           <div class="adm-llm-meta">
             <div><span>模型</span><b class="mono">{{ row.model }}</b></div>
             <div><span>Base URL</span><b class="mono" :title="row.base">{{ row.base }}</b></div>
-            <div><span>参数</span><b>temp {{ row.temperature }} · {{ row.maxTokens }} tokens · {{ row.timeout }}s</b></div>
+            <div><span>参数</span><b>temp {{ row.temperature }}，{{ row.maxTokens }} tokens，{{ row.timeout }}s</b></div>
             <div><span>鉴权</span><b class="mono">{{ row.keyMasked }}</b></div>
             <div><span>最近测试</span><b class="mono">{{ row.lastTest || "—" }}</b></div>
             <div><span>调用次数</span><b>{{ row.calls }}</b></div>
@@ -215,3 +218,12 @@ async function test(row) {
     </template>
   </Drawer>
 </template>
+
+<style scoped>
+.llm-toolbar {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.llm-toolbar h3 { margin: 0; font-size: 15px; letter-spacing: -.015em; }
+.llm-toolbar .sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+</style>

@@ -105,6 +105,8 @@ export async function configProducts(version = "") {
           stdField: targetBySource[field.name] || field.name,
           group: field.group || "",
           groupLabel: ((entry.standard_field_groups || []).find((group) => group.group_id === field.group) || {}).label || field.group || "",
+          standardCode: field.standard_code || "",
+          type: field.type || "string",
           required: !!field.required,
           status: field.status || "ACTIVE",
           inputMode: field.input_mode || (field.type === "constant" ? "default" : "manual"),

@@ -46,31 +46,25 @@ onMounted(load);
 <template>
   <p v-if="error" class="notice danger">{{ error }}</p>
 
-  <div class="lq-hero">
-    <div>
-      <h2>清单与参数</h2>
-      <p>
-        跨产品共享配置：名单独立版本化、参数与系数表统一维护；入口在流动性产品管理之外，不隶属单一产品。
-        当前版本 <b>{{ data.version || scopeVersion }}</b>
-        <span v-if="data.meta"> · LCR 规则集 {{ data.meta.lcrVersion || "—" }}</span>
-      </p>
-    </div>
-    <div class="lq-hero-actions">
-      <button type="button" class="btn sm" @click="router.push('/liquidity-config')">返回产品管理</button>
-    </div>
-  </div>
-
   <div v-if="loading" class="empty">正在读取清单与参数…</div>
 
   <template v-else>
-    <div class="lq-tabs">
-      <button type="button" :class="{ on: tab === 'params' }" @click="tab = 'params'">参数表</button>
-      <button type="button" :class="{ on: tab === 'tables' }" @click="tab = 'tables'">系数表</button>
-      <button type="button" :class="{ on: tab === 'lists' }" @click="tab = 'lists'">名单中心</button>
+    <div class="lq-params-head">
+      <div class="lq-tabs">
+        <button type="button" :class="{ on: tab === 'params' }" @click="tab = 'params'">参数表</button>
+        <button type="button" :class="{ on: tab === 'tables' }" @click="tab = 'tables'">系数表</button>
+        <button type="button" :class="{ on: tab === 'lists' }" @click="tab = 'lists'">名单中心</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="lq-params-scope">
+        当前版本 <b class="pg-code-sm">{{ data.version || scopeVersion }}</b>
+        <template v-if="data.meta">，LCR 规则集 {{ data.meta.lcrVersion || "—" }}</template>
+      </span>
+      <button type="button" class="btn sm" @click="router.push('/liquidity-config')">返回产品管理</button>
     </div>
 
     <div v-if="tab === 'params'" class="panel">
-      <div class="panel-head"><h3>参数</h3><span class="sub">{{ data.params.length }} 个 · 规则集通过参数 ID 引用</span></div>
+      <div class="panel-head"><h3>参数</h3><span class="sub">{{ data.params.length }} 个参数，规则集通过参数 ID 引用</span></div>
       <div class="panel-body tight">
         <table class="tbl">
           <thead><tr><th>参数 ID</th><th>名称</th><th class="num">值</th><th>单位</th><th>依据</th></tr></thead>
@@ -91,7 +85,7 @@ onMounted(load);
       <div v-for="table in data.tables" :key="table.id" class="panel">
         <div class="panel-head">
           <h3>{{ table.title }}</h3>
-          <span class="sub mono">{{ table.id }} · {{ table.rows.length }} 行</span>
+          <span class="sub mono">{{ table.id }}，{{ table.rows.length }} 行</span>
         </div>
         <div class="panel-body tight">
           <table class="tbl">
@@ -117,7 +111,7 @@ onMounted(load);
       <div v-for="list in data.lists" :key="list.id" class="panel">
         <div class="panel-head">
           <h3>{{ list.title }}</h3>
-          <span class="sub mono">{{ list.id }} · {{ list.version }} · {{ list.items.length }} 项</span>
+          <span class="sub mono">{{ list.id }}，{{ list.version }}，{{ list.items.length }} 项</span>
         </div>
         <div class="panel-body tight">
           <table class="tbl">
@@ -142,11 +136,10 @@ onMounted(load);
 </template>
 
 <style scoped>
-.lq-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
-.lq-hero h2 { margin: 0 0 4px; font-size: 18px; }
-.lq-hero p { margin: 0; color: var(--muted); font-size: 12.5px; max-width: 800px; }
-.lq-hero-actions { display: flex; gap: 8px; }
-.lq-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.lq-params-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.lq-params-scope { font-size: 11.5px; color: var(--muted); }
+.lq-params-scope b { font-weight: 400; color: var(--text); }
+.lq-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .lq-tabs button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12px; color: #475569; }
-.lq-tabs button.on { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; font-weight: 600; }
+.lq-tabs button.on { background: var(--accent-soft); border-color: #a9cdbf; color: #134e3a; font-weight: 600; }
 </style>

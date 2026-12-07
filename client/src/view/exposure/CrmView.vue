@@ -161,16 +161,21 @@ async function removeSelected(rows) {
               </tr>
             </thead>
             <tbody>
+              <tr v-if="!data.length">
+                <td colspan="5" class="pg-empty">还没有缓释工具。新建一条，登记合格工具和它的不计入条件。</td>
+              </tr>
               <tr v-for="row in data" :key="row.id" class="clickable" @click="edit(row)">
                 <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" @change="pick.toggle(row.id)" /></td>
                 <td>{{ row.type }}</td>
                 <td>{{ row.tool }}</td>
                 <td>{{ substitute[row.substitute] || row.substitute }}</td>
                 <td>
-                  <span v-if="row.constraints.maturity">期限 </span>
-                  <span v-if="row.constraints.currency">币种 </span>
-                  <span v-if="row.constraints.correlation">相关 </span>
-                  <span v-if="row.floorParam">底线 {{ row.floorParam }}</span>
+                  <div class="crm-tags">
+                    <span v-if="row.constraints.maturity" class="tag muted">期限</span>
+                    <span v-if="row.constraints.currency" class="tag muted">币种</span>
+                    <span v-if="row.constraints.correlation" class="tag muted">相关</span>
+                    <span v-if="row.floorParam" class="tag warn">底线 {{ row.floorParam }}</span>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -216,3 +221,7 @@ async function removeSelected(rows) {
     </template>
   </RuleForm>
 </template>
+
+<style scoped>
+.crm-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+</style>

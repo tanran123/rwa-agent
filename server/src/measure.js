@@ -1,6 +1,7 @@
 import { spawn } from "child_process";
+import { createHash } from "crypto";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { createRequire } from "module";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { pool, query } from "./db.js";
@@ -12,6 +13,10 @@ import { latestPublishedSnapshot, loadRwaConfig } from "./ruleGovernance.js";
 import { cellText, productGroups } from "./measureSampling.js";
 import { configProducts, versionRuleDocuments } from "./productStandard.js";
 import { buildV35Pack, classifyV35Pack, weightV35Pack, finalizeV35Pack, suggestionsFor } from "./measureV35.js";
+import { buildMeasureSchema, selectedSchema } from "./measureSchema.js";
+import { generateMeasureTemplate } from "./measureTemplate.js";
+import { loansFromTemplate, parseTemplateWorkbook } from "./measureIngest.js";
+import { validateTemplateLoans } from "./measureValidation.js";
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -1069,8 +1074,18 @@ export async function mapMeasureFields(body) {
   if (!codes.length) return { mappings: {}, modelError: "" };
   const version = body && body.version ? String(body.version) : "";
   const snapshotId = body && body.snapshotId ? String(body.snapshotId) : "";
+  const jurisdiction = body && body.jurisdiction ? String(body.jurisdiction) : "";
   const config = snapshotId ? await loadRwaConfig({ snapshotId, mode: "formal" }) : null;
   const standard = config ? (config.products || []) : (version ? await configProducts(version) : []);
+  let schema = null;
+  if (version || snapshotId) {
+    try {
+      schema = await buildMeasureSchema({ version: version || (config && config.version) || "", jurisdiction, snapshotId });
+    } catch (err) {
+      schema = null;
+    }
+  }
+  const schemaByCode = new Map(((schema && schema.products) || []).map((item) => [item.code, item]));
   if (standard.length) {
     const productByCode = new Map(standard.map((item) => [item.code, item]));
     const docs = config ? (config.docs || {}) : await versionRuleDocuments(version);
@@ -1090,7 +1105,7 @@ export async function mapMeasureFields(body) {
       standardFieldCount += (product.fields || []).length;
       if (product.dataMappingRef) mappingDocs.push({ name: product.dataMappingRef, found: mappingByName.has(product.dataMappingRef) });
       const mappingDoc = mappingByName.get(product.dataMappingRef) || {};
-      const suggestions = suggestionsFor(product, mappingDoc, headers);
+      const suggestions = suggestionsFor(product, mappingDoc, headers, schemaByCode.get(code) || null);
       suggestions.forEach((item) => {
         if (!item.column && !item.constant) pending.push({ code, item, field: product.fields.find((row) => row.code === item.stdCode) || {} });
       });
@@ -1528,6 +1543,341 @@ export async function measureDemo() {
   return cached;
 }
 
+function stampNow() {
+  return new Date().toISOString().slice(0, 19).replace("T", " ");
+}
+
+function uid(prefix) {
+  return prefix + "-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+}
+
+function hashBuffer(buffer) {
+  return createHash("sha256").update(buffer).digest("hex");
+}
+
+export async function measureProductCatalog(body = {}) {
+  const schema = await buildMeasureSchema({
+    version: String(body.version || ""),
+    jurisdiction: String(body.jurisdiction || ""),
+    snapshotId: String(body.snapshotId || "")
+  });
+  return {
+    source: schema.source,
+    version: schema.version,
+    jurisdiction: schema.jurisdiction,
+    snapshotId: schema.snapshotId,
+    layoutVersion: schema.layoutVersion,
+    fingerprint: schema.fingerprint,
+    contractVersion: schema.contractVersion || "",
+    fingerprints: schema.fingerprints || {},
+    products: schema.products
+  };
+}
+
+export async function measureTemplateDownload(body = {}) {
+  const products = Array.isArray(body.products) ? body.products.map(String).filter(Boolean) : [];
+  if (!products.length) {
+    const error = new Error("请先选择要导入的产品");
+    error.status = 400;
+    throw error;
+  }
+  const schema = await buildMeasureSchema({
+    version: String(body.version || ""),
+    jurisdiction: String(body.jurisdiction || ""),
+    snapshotId: String(body.snapshotId || "")
+  });
+  const selected = selectedSchema(schema, products);
+  const missing = products.filter((code) => !selected.products.some((product) => product.code === code));
+  if (missing.length) {
+    const error = new Error("产品不在当前监管配置中：" + missing.join("、"));
+    error.status = 400;
+    throw error;
+  }
+  const blocked = selected.products.filter((product) => product.readiness.status === "blocked");
+  if (blocked.length) {
+    const error = new Error("以下产品配置不完整，不能生成模板：" + blocked.map((product) => product.code + "（" + product.readiness.blockers.join("；") + "）").join("；"));
+    error.status = 409;
+    error.code = "TEMPLATE_NOT_READY";
+    error.data = { products: blocked.map((product) => ({ code: product.code, readiness: product.readiness })) };
+    throw error;
+  }
+  const buffer = await generateMeasureTemplate(selected);
+  return {
+    filename: "RWA计量模板_" + selected.products.map((product) => product.code).join("_") + ".xlsx",
+    buffer,
+    meta: {
+      templateId: selected.templateId,
+      templateFingerprint: selected.fingerprint,
+      contractVersion: selected.contractVersion || "",
+      layoutVersion: selected.layoutVersion,
+      fingerprints: selected.fingerprints || {},
+      version: selected.version,
+      jurisdiction: selected.jurisdiction,
+      snapshotId: selected.snapshotId,
+      products: selected.products.map((product) => product.code)
+    }
+  };
+}
+
+async function persistImportBatch({ id, body, schema, templateMeta, productBySheet, file, fileHash, loans, validation }) {
+  const issuesByLoan = new Map();
+  (validation.issues || []).forEach((item) => {
+    if (!item.loanId) return;
+    if (!issuesByLoan.has(item.loanId)) issuesByLoan.set(item.loanId, []);
+    issuesByLoan.get(item.loanId).push(item);
+  });
+  const dir = path.join(root, "output", "imports", id);
+  let filePath = "";
+  try {
+    mkdirSync(dir, { recursive: true });
+    filePath = path.join(dir, "source.xlsx");
+    writeFileSync(filePath, file.buffer || file);
+  } catch (err) {
+    console.error("[measure-import-file]", err.message);
+  }
+  const createdAt = stampNow();
+  const summary = {
+    ...validation.summary,
+    warnings: (validation.issues || []).filter((item) => item.severity === "WARNING").length,
+    templateWarnings: (schema.products || []).flatMap((product) => product.readiness.warnings || []).slice(0, 30),
+    contract: {
+      contractVersion: templateMeta.contractVersion || "",
+      layoutVersion: templateMeta.layoutVersion || "",
+      layoutFingerprint: templateMeta.layoutFingerprint || "",
+      schemaFingerprint: templateMeta.schemaFingerprint || "",
+      configFingerprint: templateMeta.configFingerprint || "",
+      templateFingerprint: templateMeta.templateFingerprint || ""
+    }
+  };
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query(
+      `INSERT INTO measure_import_batch
+        (id, task_id, sub_id, rule_version_id, version, jurisdiction, snapshot_id, template_id, template_fingerprint,
+         selected_products_json, product_by_sheet_json, file_name, file_hash, file_path, status,
+         row_count, success_count, error_count, warning_count, summary_json, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id, String(body.taskId || ""), String(body.subId || ""), "", String(schema.version || ""),
+        String(schema.jurisdiction || ""), String(schema.snapshotId || ""), String(templateMeta.templateId || ""),
+        String(templateMeta.templateFingerprint || ""),
+        JSON.stringify((schema.products || []).map((product) => product.code)),
+        JSON.stringify(productBySheet || {}),
+        String(file.name || ""), fileHash, filePath,
+        (validation.summary.error || 0) > 0 ? "invalid" : "validated",
+        loans.length,
+        loans.length - (validation.summary.rowsWithError || 0),
+        validation.summary.error || 0,
+        validation.summary.warning || 0,
+        JSON.stringify(summary), String(body.actor || ""), createdAt, createdAt
+      ]
+    );
+    for (const loan of loans) {
+      const list = issuesByLoan.get(loan.id) || [];
+      await conn.query(
+        `INSERT INTO measure_import_row
+          (import_batch_id, sheet_name, excel_row, loan_id, product_family, product_code,
+           raw_json, normalized_json, issues_json, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id, String(loan.sheet || ""), Number(loan.excelRow) || 0, String(loan.id || ""),
+          String(loan.product || ""), String(loan.productCode || ""),
+          JSON.stringify(loan.raw || {}), JSON.stringify(loan.templateValues || {}), JSON.stringify(list),
+          list.some((item) => item.severity === "ERROR") ? "error" : list.some((item) => item.severity === "WARNING") ? "warning" : "ok"
+        ]
+      );
+    }
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    console.error("[measure-import-batch]", err.message);
+    return { id, persisted: false, filePath, error: err.message };
+  } finally {
+    conn.release();
+  }
+  return { id, persisted: true, filePath };
+}
+
+async function buildTemplateImport({ body, stored, buffer, filename }) {
+  const version = String(body.version || (stored && stored.version) || "");
+  const jurisdiction = String(body.jurisdiction || (stored && stored.jurisdiction) || "");
+  const snapshotId = String(body.snapshotId || (stored && stored.snapshotId) || "");
+  const baseSchema = (stored && stored.schema) || await buildMeasureSchema({ version, jurisdiction, snapshotId });
+  const selectedProducts = Array.isArray(body.selectedProducts)
+    ? body.selectedProducts.map(String).filter(Boolean)
+    : (stored && stored.selectedProducts) || (baseSchema.products || []).map((product) => product.code);
+  const schema = selectedSchema(baseSchema, selectedProducts);
+  if (!schema.products.length) {
+    const error = new Error("没有可导入的产品，请重新选择产品并下载模板");
+    error.status = 400;
+    throw error;
+  }
+  const parsed = await parseTemplateWorkbook(buffer);
+  const meta = parsed.meta || {};
+  const templateMeta = {
+    templateId: String(meta.templateId || (stored && stored.templateMeta && stored.templateMeta.templateId) || ""),
+    templateFingerprint: String(meta.templateFingerprint || (stored && stored.templateMeta && stored.templateMeta.templateFingerprint) || ""),
+    contractVersion: String(meta.contractVersion || ""),
+    layoutVersion: String(meta.layoutVersion || ""),
+    layoutFingerprint: String(meta.layoutFingerprint || ""),
+    schemaFingerprint: String(meta.schemaFingerprint || ""),
+    configFingerprint: String(meta.configFingerprint || ""),
+    version: String(meta.version || version),
+    jurisdiction: String(meta.jurisdiction || jurisdiction),
+    snapshotId: String(meta.snapshotId || snapshotId)
+  };
+  const currentFingerprints = schema.fingerprints || {};
+  if (templateMeta.layoutFingerprint && currentFingerprints.layoutFingerprint
+    && templateMeta.layoutFingerprint !== currentFingerprints.layoutFingerprint) {
+    const error = new Error("模板结构已变化，请重新下载模板后再导入");
+    error.status = 409;
+    error.code = "TEMPLATE_LAYOUT_CHANGED";
+    return { error };
+  }
+  if (templateMeta.schemaFingerprint && currentFingerprints.schemaFingerprint
+    && templateMeta.schemaFingerprint !== currentFingerprints.schemaFingerprint) {
+    const error = new Error("模板字段或数据标准已变化，请重新下载模板后再导入");
+    error.status = 409;
+    error.code = "TEMPLATE_SCHEMA_CHANGED";
+    return { error };
+  }
+  if (templateMeta.configFingerprint && currentFingerprints.configFingerprint
+    && templateMeta.configFingerprint !== currentFingerprints.configFingerprint) {
+    const error = new Error("模板对应的监管版本、快照或产品范围已变化，请重新下载模板后再导入");
+    error.status = 409;
+    error.code = "TEMPLATE_CONFIG_CHANGED";
+    return { error };
+  }
+  if (templateMeta.templateFingerprint && templateMeta.templateFingerprint !== schema.fingerprint) {
+    const error = new Error("模板与当前监管配置不一致，请重新下载模板后再导入");
+    error.status = 409;
+    error.code = "TEMPLATE_STALE";
+    return { error };
+  }
+  if (templateMeta.version && version && templateMeta.version !== version) {
+    const error = new Error("模板属于监管版本 " + templateMeta.version + "，与当前版本 " + version + " 不一致，请重新下载模板");
+    error.status = 409;
+    error.code = "TEMPLATE_VERSION_MISMATCH";
+    return { error };
+  }
+  if (templateMeta.snapshotId && snapshotId && templateMeta.snapshotId !== snapshotId) {
+    const error = new Error("模板绑定的配置快照与当前任务快照不一致，请重新下载模板");
+    error.status = 409;
+    error.code = "TEMPLATE_SNAPSHOT_MISMATCH";
+    return { error };
+  }
+  const productBySheet = (body.productBySheet && typeof body.productBySheet === "object")
+    ? body.productBySheet
+    : (stored && stored.productBySheet) || meta.productBySheet || {};
+  const built = loansFromTemplate(parsed, schema, productBySheet);
+  if (body.columns && typeof body.columns === "object") {
+    Object.entries(body.columns).forEach(([product, mapping]) => {
+      if (!mapping || typeof mapping !== "object") return;
+      built.columnsByProduct[product] = Object.assign({}, built.columnsByProduct[product] || {}, mapping);
+    });
+  }
+  built.loans.forEach((loan) => {
+    const mapping = built.columnsByProduct[loan.product] || {};
+    const values = {};
+    Object.entries(mapping).forEach(([fieldCode, header]) => {
+      if (!fieldCode || !header) return;
+      values[fieldCode] = loan.raw && loan.raw[header] != null ? loan.raw[header] : "";
+    });
+    loan.templateValues = values;
+    loan.std = values;
+    const explicitCode = values.product_code || values.productCode;
+    if (explicitCode != null && explicitCode !== "") loan.productCode = String(explicitCode).trim();
+  });
+  if (!built.loans.length) {
+    const error = new Error("模板里没有可导入的数据行，请检查数据 Sheet 和产品归属");
+    error.status = 400;
+    throw error;
+  }
+  const validation = validateTemplateLoans(built.loans, schema);
+  (built.warnings || []).forEach((item) => {
+    validation.issues.push({
+      code: "SHEET_NOT_MAPPED",
+      severity: "WARNING",
+      category: "completeness",
+      sheet: item.sheet || "",
+      excelRow: 0,
+      loanId: "",
+      productFamily: "",
+      productCode: "",
+      fieldCode: "",
+      fieldName: "",
+      rawValue: "",
+      expected: "",
+      message: item.message || "工作表没有对应到已选产品",
+      suggestion: "检查模板 Sheet 名称或产品选择",
+      source: "template"
+    });
+    validation.summary.warning += 1;
+  });
+  const config = snapshotId ? await loadRwaConfig({ snapshotId, version, jurisdiction, mode: "formal" }) : null;
+  const pack = await buildV35Pack({
+    loans: built.loans,
+    headers: built.headers,
+    sheets: parsed.sheets.map((sheet) => sheet.sheet),
+    headerRow: 1,
+    sourceFile: filename,
+    version,
+    jurisdiction,
+    choices: {
+      productById: built.productById,
+      columnsByProduct: built.columnsByProduct,
+      schema
+    },
+    config
+  });
+  pack.intake = Object.assign({}, pack.intake, {
+    headerRow: 1,
+    headers: built.headers,
+    sheets: parsed.sheets.map((sheet) => sheet.sheet),
+    loans: pack.intake.loans.map((loan) => Object.assign({}, loan, {
+      productCode: loan.productCode || "",
+      sheet: loan.sheet || "",
+      templateValues: loan.templateValues || {},
+      fieldIssues: loan.fieldIssues || []
+    }))
+  });
+  pack.template = {
+    templateId: templateMeta.templateId,
+    templateFingerprint: schema.fingerprint || templateMeta.templateFingerprint,
+    layoutVersion: templateMeta.layoutVersion,
+    productBySheet,
+    meta
+  };
+  pack.validation = validation;
+  pack.templateMode = true;
+  pack.selectedProducts = schema.products.map((product) => product.code);
+  const importBatchId = uid("IMP");
+  const persisted = await persistImportBatch({
+    id: importBatchId,
+    body,
+    schema,
+    templateMeta: Object.assign({}, templateMeta, { templateFingerprint: schema.fingerprint || templateMeta.templateFingerprint }),
+    productBySheet,
+    file: { name: filename, buffer },
+    fileHash: hashBuffer(buffer),
+    loans: built.loans,
+    validation
+  });
+  pack.importBatch = {
+    id: importBatchId,
+    persisted: persisted.persisted,
+    filePath: persisted.filePath,
+    error: persisted.error || ""
+  };
+  pack.templateMeta = Object.assign({}, templateMeta, {
+    templateFingerprint: schema.fingerprint || templateMeta.templateFingerprint,
+    selectedProducts: schema.products.map((product) => product.code),
+    productBySheet
+  });
+  return { pack, schema, validation, productBySheet, importBatchId };
+}
+
 export async function readUploadedWorkbook(body) {
   const rawHeaderRow = body && body.headerRow;
   const headerRow = rawHeaderRow === 0 || rawHeaderRow === "0" ? 0 : (Number(rawHeaderRow) || 1);
@@ -1549,6 +1899,55 @@ export async function readUploadedWorkbook(body) {
     const error = new Error("文件是空的，或超过 20MB");
     error.status = 400;
     throw error;
+  }
+  const templateMode = body && body.templateMode === true
+    ? true
+    : !!(stored && stored.templateMode);
+  if (templateMode) {
+    const template = await buildTemplateImport({ body, stored, buffer, filename });
+    if (template.error) throw template.error;
+    let annotated = null;
+    let workbookError = "";
+    try {
+      annotated = await annotateWorkbook(buffer, template.pack);
+    } catch (err) {
+      workbookError = err.message || "结果没有写进工作簿";
+    }
+    rememberUpload(id, {
+      buffer,
+      filename,
+      pack: template.pack,
+      annotated,
+      workbookError,
+      at: Date.now(),
+      templateMode: true,
+      version: template.pack.version,
+      jurisdiction: template.pack.jurisdiction,
+      snapshotId: String((body && body.snapshotId) || ""),
+      selectedProducts: template.schema.products.map((product) => product.code),
+      productBySheet: template.productBySheet,
+      schema: template.schema,
+      templateMeta: template.pack.templateMeta,
+      validation: template.validation,
+      importBatchId: template.importBatchId
+    });
+    return {
+      uploadId: id,
+      filename,
+      sheet: (template.pack.intake.sheets || [])[0] || "",
+      sheetsRead: template.pack.intake.sheets || [],
+      skipped: [],
+      rowCount: template.pack.intake.loans.length,
+      truncated: false,
+      ...template.pack,
+      templateMode: true,
+      importBatchId: template.importBatchId,
+      templateMeta: template.pack.templateMeta,
+      validation: template.validation,
+      amountMatched: true,
+      workbookReady: !!annotated,
+      workbookError
+    };
   }
   const parsed = await parseXlsx(buffer, body && body.sheet, headerRow, String((body && body.amountColumn) || ""));
   if (parsed.error) {
@@ -2179,6 +2578,18 @@ function weightText(value) {
 
 function lineDetail(row) {
   return {
+    productCode: row.productCode || "",
+    source: row.source || {
+      sheet: row.sheet || "",
+      excelRow: row.excelRow || 0
+    },
+    fieldIssues: row.fieldIssues || [],
+    validation: row.fieldIssues && row.fieldIssues.length
+      ? {
+        errors: row.fieldIssues.filter((item) => item.severity === "ERROR"),
+        warnings: row.fieldIssues.filter((item) => item.severity === "WARNING")
+      }
+      : undefined,
     customer: row.customer,
     name: row.name,
     balance: row.balance,
@@ -2218,12 +2629,89 @@ export async function applyMeasureChoices(body) {
   return { choiceId, ...pack };
 }
 
+export async function readMeasureImportBatch(id) {
+  const rows = await query("SELECT * FROM measure_import_batch WHERE id = ? LIMIT 1", [String(id || "")]);
+  const batch = rows[0];
+  if (!batch) {
+    const error = new Error("没有这个导入批次");
+    error.status = 404;
+    throw error;
+  }
+  const items = await query(
+    `SELECT sheet_name AS sheetName, excel_row AS excelRow, loan_id AS loanId,
+            product_family AS productFamily, product_code AS productCode,
+            raw_json AS raw, normalized_json AS normalized, issues_json AS issues, status
+     FROM measure_import_row WHERE import_batch_id = ? ORDER BY sheet_name, excel_row`,
+    [String(id || "")]
+  );
+  const parse = (value, fallback) => {
+    if (value == null) return fallback;
+    if (typeof value === "object") return value;
+    try { return JSON.parse(value); } catch { return fallback; }
+  };
+  return {
+    id: batch.id,
+    taskId: batch.task_id || "",
+    subId: batch.sub_id || "",
+    version: batch.version || "",
+    jurisdiction: batch.jurisdiction || "",
+    snapshotId: batch.snapshot_id || "",
+    templateId: batch.template_id || "",
+    templateFingerprint: batch.template_fingerprint || "",
+    selectedProducts: parse(batch.selected_products_json, []),
+    productBySheet: parse(batch.product_by_sheet_json, {}),
+    fileName: batch.file_name || "",
+    fileHash: batch.file_hash || "",
+    status: batch.status || "",
+    rowCount: Number(batch.row_count) || 0,
+    successCount: Number(batch.success_count) || 0,
+    errorCount: Number(batch.error_count) || 0,
+    warningCount: Number(batch.warning_count) || 0,
+    summary: parse(batch.summary_json, {}),
+    rows: items.map((row) => ({
+      ...row,
+      raw: parse(row.raw, {}),
+      normalized: parse(row.normalized, {}),
+      issues: parse(row.issues, [])
+    })),
+    createdAt: batch.created_at || "",
+    updatedAt: batch.updated_at || ""
+  };
+}
+
 export async function saveMeasureRun(body) {
   const name = String((body && body.name) || "").trim();
   if (!name) {
     const error = new Error("请填写计量批次名称");
     error.status = 400;
     throw error;
+  }
+  const importBatchId = String((body && body.importBatchId) || "");
+  const requestId = String((body && body.requestId) || "");
+  if (importBatchId || requestId) {
+    const existing = await query(
+      "SELECT * FROM measure_batch WHERE (import_batch_id = ? AND import_batch_id <> '') OR (request_id = ? AND request_id <> '') LIMIT 1",
+      [importBatchId, requestId]
+    );
+    if (existing[0]) {
+      return {
+        id: existing[0].id,
+        name: existing[0].name,
+        institution: existing[0].institution,
+        jurisdiction: existing[0].jurisdiction,
+        version: existing[0].version,
+        baseDate: existing[0].base_date,
+        imported: existing[0].imported,
+        success: existing[0].success_count,
+        exception: existing[0].exception_count,
+        ead: Number(existing[0].ead),
+        rwa: Number(existing[0].rwa),
+        status: existing[0].status,
+        snapshotId: existing[0].snapshot_id || "",
+        importBatchId: existing[0].import_batch_id || "",
+        idempotent: true
+      };
+    }
   }
   const taken = await query("SELECT id FROM measure_batch WHERE name = ? LIMIT 1", [name]);
   if (taken.length) {
@@ -2234,6 +2722,17 @@ export async function saveMeasureRun(body) {
   const uploaded = body && body.uploadId && uploads.get(body.uploadId);
   const chosen = body && body.choiceId && chosenDemo && chosenDemo.id === body.choiceId ? chosenDemo.pack : null;
   const data = uploaded ? uploaded.pack : (chosen || await measureDemo());
+  if (uploaded && uploaded.validation && Number(uploaded.validation.summary && uploaded.validation.summary.error) > 0) {
+    const error = new Error("导入数据存在 " + uploaded.validation.summary.error + " 个阻断错误，请先修复数据质量问题");
+    error.status = 409;
+    error.code = "IMPORT_INVALID";
+    error.data = { validation: uploaded.validation };
+    throw error;
+  }
+  const effectiveImportBatchId = importBatchId || (uploaded && uploaded.importBatchId) || "";
+  const templateMeta = (uploaded && uploaded.templateMeta) || {};
+  const effectiveTemplateId = String((body && body.templateId) || templateMeta.templateId || "");
+  const effectiveTemplateFingerprint = String((body && body.templateFingerprint) || templateMeta.templateFingerprint || "");
   const resultRows = Array.isArray(data.results) ? data.results : [];
   if (!resultRows.length) {
     const error = new Error("这批数据还没有计量结果，不能写入正式批次");
@@ -2260,7 +2759,10 @@ export async function saveMeasureRun(body) {
     ruleset: data.ruleset,
     rulesetTitle: data.rulesetTitle,
     summary: data.summary,
-    sourceFile: data.sourceFile || ""
+    sourceFile: data.sourceFile || "",
+    importBatchId: effectiveImportBatchId,
+    templateId: effectiveTemplateId,
+    templateFingerprint: effectiveTemplateFingerprint
   };
   const header = {
     id,
@@ -2323,12 +2825,14 @@ export async function saveMeasureRun(body) {
     await conn.query(
       `INSERT INTO measure_batch
         (id, name, institution, jurisdiction, version, base_date, imported, success_count, exception_count,
-         on_ead, off_ead, ead, rwa, created_at, status, rules_json, rule_version_id, snapshot_id, engine_version)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         on_ead, off_ead, ead, rwa, created_at, status, rules_json, rule_version_id, snapshot_id, engine_version,
+         import_batch_id, template_id, template_fingerprint, request_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         header.id, header.name, header.institution, header.jurisdiction, header.version, header.baseDate,
         header.imported, header.success, header.exception, header.onEad, header.offEad, header.ead, header.rwa,
-        header.createdAt, header.status, JSON.stringify(rules), ruleVersionId, snapshotId, "rwa-v3.5"
+        header.createdAt, header.status, JSON.stringify(rules), ruleVersionId, snapshotId, "rwa-v3.5",
+        effectiveImportBatchId, effectiveTemplateId, effectiveTemplateFingerprint, requestId
       ]
     );
     for (const row of data.results) {
@@ -2351,13 +2855,33 @@ export async function saveMeasureRun(body) {
       );
     }
     await conn.commit();
+    if (effectiveImportBatchId) {
+      try {
+        await query(
+          "UPDATE measure_import_batch SET status = 'completed', updated_at = ? WHERE id = ?",
+          [stampNow(), effectiveImportBatchId]
+        );
+      } catch (err) {
+        console.error("[measure-import-status]", err.message);
+      }
+    }
   } catch (err) {
     await conn.rollback();
     throw err;
   } finally {
     conn.release();
   }
-  return { ...header, summary: data.summary, ruleset: data.ruleset, rulesetTitle: data.rulesetTitle, snapshotId, engineVersion: "rwa-v3.5" };
+  return {
+    ...header,
+    summary: data.summary,
+    ruleset: data.ruleset,
+    rulesetTitle: data.rulesetTitle,
+    snapshotId,
+    importBatchId: effectiveImportBatchId,
+    templateId: effectiveTemplateId,
+    templateFingerprint: effectiveTemplateFingerprint,
+    engineVersion: "rwa-v3.5"
+  };
 }
 
 function jsonNum(value) {

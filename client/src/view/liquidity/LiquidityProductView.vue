@@ -633,10 +633,12 @@ onMounted(load);
     <div class="lq-product-head">
       <div>
         <h2>{{ product.name }}</h2>
-        <p>
-          <span class="mono">{{ product.code }}</span> · {{ product.category }} ·
-          {{ SIDE_LABEL[product.side] || product.side }} ·
-          {{ product.groupMode === "GROUP" ? "启用产品组" : "不启用产品组" }} · {{ version }}
+        <p class="lq-product-meta">
+          <span class="pg-code-sm">{{ product.code }}</span>
+          <span>{{ product.category }}</span>
+          <span>{{ SIDE_LABEL[product.side] || product.side }}</span>
+          <span>{{ product.groupMode === "GROUP" ? "启用产品组" : "不启用产品组" }}</span>
+          <span>{{ version }}</span>
         </p>
       </div>
       <div class="lq-product-head-actions">
@@ -655,7 +657,7 @@ onMounted(load);
       </button>
     </div>
 
-    <div v-if="tab === 'overview'" class="grid c2">
+    <div v-if="tab === 'overview'" class="grid c2 lq-product-overview">
       <div class="panel">
         <div class="panel-head">
           <h3>产品基本信息</h3>
@@ -1279,8 +1281,8 @@ onMounted(load);
 
     <Drawer :open="completenessOpen" title="配置完整性" wide @close="completenessOpen = false">
       <div class="lq-progress" style="margin-bottom: 14px">
-        <div class="lq-progress-bar"><i :style="{ width: completeness.score + '%' }"></i></div>
-        <span :class="{ ok: completeness.score >= 100 }">{{ completeness.score }}% · {{ completeness.status }}</span>
+        <div class="lq-progress-bar" :class="{ ok: completeness.score >= 100 }"><i :style="{ width: completeness.score + '%' }"></i></div>
+        <span :class="{ ok: completeness.score >= 100 }">{{ completeness.score }}%，{{ completeness.status }}</span>
       </div>
       <table class="tbl">
         <thead><tr><th>检查项</th><th>状态</th><th>说明</th><th></th></tr></thead>
@@ -1301,35 +1303,39 @@ onMounted(load);
 
 <style scoped>
 .lq-product-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.lq-product-overview { align-items: start; }
 .lq-product-head h2 { margin: 0 0 4px; font-size: 18px; }
 .lq-product-head p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.lq-product-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.lq-product-meta > span + span { padding-left: 12px; border-left: 1px solid var(--border); }
 .lq-product-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .lq-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
 .lq-tabs button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12px; color: #475569; }
-.lq-tabs button.on { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; font-weight: 600; }
+.lq-tabs button.on { background: var(--accent-soft); border-color: #a9cdbf; color: #134e3a; font-weight: 600; }
 .lq-field-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: start; }
 .lq-rules-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: start; }
 .lq-group-tree .panel-body, .lq-scope-nav .panel-body { display: flex; flex-direction: column; gap: 4px; }
 .lq-tree-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: 6px; font-size: 12px; color: #334155; cursor: pointer; }
 .lq-tree-item:hover { background: #f1f5f9; }
-.lq-tree-item.on { background: #eef2ff; color: #3730a3; font-weight: 600; }
+.lq-tree-item.on { background: var(--accent-soft); color: #134e3a; font-weight: 600; }
 .lq-tree-item b { font-size: 11px; color: var(--muted); }
 .lq-tree-actions { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
 .lq-preview-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .lq-flow { display: flex; flex-direction: column; gap: 8px; }
 .lq-flow-node { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.lq-flow-stage { font-size: 10.5px; color: #3730a3; background: #eef2ff; border-radius: 999px; padding: 1px 8px; align-self: flex-start; }
+.lq-flow-stage { font-size: 10.5px; color: #134e3a; background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; align-self: flex-start; }
 .lq-flow-package { display: flex; flex-direction: column; gap: 1px; }
 .lq-flow-package b { font-size: 13px; }
 .lq-flow-package span { color: var(--muted); font-size: 10.5px; }
 .lq-flow-rules { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
 .lq-flow-rule { border: 0; background: #f8fafc; border-radius: 6px; text-align: left; padding: 4px 7px; font-size: 11.5px; color: #334155; cursor: pointer; }
-.lq-flow-rule:hover { background: #eef2ff; }
-.lq-flow-rule.on { background: #eef2ff; color: #3730a3; font-weight: 600; }
+.lq-flow-rule:hover { background: var(--accent-soft); }
+.lq-flow-rule.on { background: var(--accent-soft); color: #134e3a; font-weight: 600; }
 .lq-rule-detail { position: sticky; top: 12px; }
 .lq-progress { display: flex; align-items: center; gap: 8px; }
-.lq-progress-bar { flex: 1; height: 8px; background: #eef2ff; border-radius: 6px; overflow: hidden; }
+.lq-progress-bar { flex: 1; height: 8px; background: #eef2f6; border-radius: 6px; overflow: hidden; }
 .lq-progress-bar i { display: block; height: 100%; background: #f59e0b; }
+.lq-progress-bar.ok i { background: #047857; }
 .lq-progress span { font-size: 11px; color: #b45309; }
 .lq-progress span.ok { color: #047857; }
 .lq-dict-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px; align-items: start; }

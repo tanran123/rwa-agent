@@ -1,5 +1,5 @@
 import { pool, query } from "./db.js";
-import { assertRevision, assertVersionWritable, recordRevision } from "./configAudit.js";
+import { assertAffected, assertRevision, assertVersionWritable, conflict, recordRevision } from "./configAudit.js";
 import { clearExposureCache } from "./exposureCache.js";
 
 const VERSION_STATUS = ["draft", "published", "superseded", "disabled"];
@@ -25,7 +25,11 @@ async function write(fn, duplicateMessage) {
   try {
     return await fn();
   } catch (err) {
-    if (err && (err.code === "ER_DUP_ENTRY" || err.errno === 1062)) fail(400, duplicateMessage);
+    if (err && (err.code === "ER_DUP_ENTRY" || err.errno === 1062)) {
+      const detail = String(err.sqlMessage || err.message || "");
+      if (detail.includes("uk_rule_version_version")) fail(400, "版本编号已存在");
+      fail(400, duplicateMessage);
+    }
     throw err;
   }
 }
@@ -136,12 +140,12 @@ async function requireProduct(q, code) {
   return id;
 }
 
-function versionFields(body) {
+function versionFields(body, { requireVersion = true } = {}) {
   const framework = String(body.framework || "CAR").trim().toUpperCase();
   if (!["CAR", "LCR"].includes(framework)) fail(400, "监管框架只能是 CAR 或 LCR");
   return {
     jurisdiction: null,
-    version: text(body, "version", "版本编号", 40),
+    version: text(body, "version", "版本编号", 40, requireVersion),
     name: text(body, "name", "规则名称", 128),
     ruleType: text(body, "ruleType", "规则类型", 32, false),
     effectiveFrom: day(body.effectiveFrom, "生效日期"),
@@ -165,19 +169,46 @@ async function versionRow(q, id) {
   return rows[0];
 }
 
+/** 版本编号跨地区全局唯一：rule_document、measure_batch 等按 version 字符串关联。 */
+async function assertVersionUnique(q, version, excludeId = "") {
+  const rows = excludeId
+    ? await q("SELECT id FROM rule_version WHERE version = ? AND id <> ? LIMIT 1", [version, excludeId])
+    : await q("SELECT id FROM rule_version WHERE version = ? LIMIT 1", [version]);
+  if (rows[0]) fail(400, "版本编号已存在：" + version);
+}
+
+function autoVersionBase(jurisdiction) {
+  const d = new Date();
+  return jurisdiction + "-" + d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate();
+}
+
+/** 同一天同一地区重复新建时依次追加 -2、-3，避免自动编号撞唯一约束。 */
+async function uniqueAutoVersion(q, jurisdiction) {
+  const base = autoVersionBase(jurisdiction);
+  for (let i = 1; i <= 99; i += 1) {
+    const candidate = i === 1 ? base : base + "-" + i;
+    const rows = await q("SELECT id FROM rule_version WHERE version = ? LIMIT 1", [candidate]);
+    if (!rows[0]) return candidate;
+  }
+  fail(400, "当天自动版本编号已用完，请手动填写版本编号");
+}
+
 export async function createRuleVersion(body) {
   const id = keyOf(body.id, "编号");
   if (id.length > 40) fail(400, "编号不能超过 40 个字");
-  const fields = versionFields(body);
+  const fields = versionFields(body, { requireVersion: false });
+  if (fields.status !== "draft") fail(400, "新建版本只能是草稿");
   const saved = await write(async () => tx(async (q) => {
     fields.jurisdiction = await requireJurisdiction(q, body.jurisdiction);
+    if (!fields.version) fields.version = await uniqueAutoVersion(q, fields.jurisdiction);
+    else await assertVersionUnique(q, fields.version);
     await q(
       `INSERT INTO rule_version
         (id, jurisdiction, version, name, rule_type, effective_from, effective_to, status, institution, ruleset_file, published_at, author, changelog,
          framework, source_version_id, revision, created_by, updated_by, created_at, updated_at, config_status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
       [id, fields.jurisdiction, fields.version, fields.name, fields.ruleType, fields.effectiveFrom, fields.effectiveTo, fields.status, fields.institution, fields.rulesetFile, fields.publishedAt, fields.author, fields.changelog,
-        fields.framework, fields.sourceVersionId, fields.actor, fields.actor, nowText(), nowText(), fields.configStatus || (fields.status === "published" ? "PUBLISHED" : "CONFIGURING")]
+        fields.framework, fields.sourceVersionId, fields.actor, fields.actor, nowText(), nowText(), "CONFIGURING"]
     );
     return versionRow(q, id);
   }), "编号已存在");
@@ -192,29 +223,85 @@ export async function createRuleVersion(body) {
 export async function updateRuleVersion(id, body) {
   const key = keyOf(id, "编号");
   const fields = versionFields(body);
+  let before = null;
+  let auditActor = "";
+  let action = "UPDATE";
+  let supersededSnapshotId = "";
   const saved = await write(async () => tx(async (q) => {
     const existing = await versionRow(q, key);
+    before = {
+      version: existing.version,
+      name: existing.name,
+      status: existing.status,
+      configStatus: existing.config_status || ""
+    };
+    const actor = fields.actor || existing.updated_by || "";
+    auditActor = actor;
+
+    if (fields.status === "published") fail(400, "已发布状态只能通过发布接口产生");
+    if (fields.status === "superseded") fail(400, "已被取代状态不能通过编辑接口设置");
+
+    // 停用是状态动作：已发布版本停用时同时撤回发布快照；其余状态停用只改状态。
+    const disabling = fields.status === "disabled" && existing.status !== "disabled";
+    if ((existing.status === "published" || existing.status === "superseded") && !disabling) {
+      fail(409, existing.status === "published"
+        ? "已发布版本只读，请先撤回发布"
+        : "历史版本只读，只能先停用");
+    }
+
+    if (disabling) {
+      // 状态动作忽略请求体里的元数据，避免借停用绕过只读。
+      if (existing.status === "published") {
+        supersededSnapshotId = existing.published_snapshot_id || "";
+        await q(
+          "UPDATE rule_config_snapshot SET status = 'SUPERSEDED' WHERE rule_version_id = ? AND status = 'PUBLISHED'",
+          [key]
+        );
+      }
+      const disabled = await q(
+        `UPDATE rule_version
+            SET status = 'disabled', config_status = 'CONFIGURING', validated_at = '',
+                published_snapshot_id = '', revision = revision + 1,
+                updated_by = ?, updated_at = ?
+          WHERE id = ? AND revision = ?`,
+        [actor, nowText(), key, existing.revision]
+      );
+      assertAffected(disabled, "监管版本已被其他人修改，请刷新后再保存");
+      action = "DISABLE";
+      return versionRow(q, key);
+    }
+
     fields.jurisdiction = await requireJurisdiction(q, body.jurisdiction);
+    await assertVersionUnique(q, fields.version, key);
     const framework = body.framework ? fields.framework : (existing.framework || "CAR");
     const sourceVersionId = body.sourceVersionId !== undefined ? fields.sourceVersionId : (existing.source_version_id || "");
-    const configStatus = fields.configStatus || existing.config_status || "CONFIGURING";
-    const actor = fields.actor || existing.updated_by || "";
-    await q(
+    // config_status 只由发布/撤回/校验动作维护，通用编辑不接收请求体里的值。
+    const configStatus = existing.config_status || "CONFIGURING";
+    const updated = await q(
       `UPDATE rule_version
           SET jurisdiction = ?, version = ?, name = ?, rule_type = ?, effective_from = ?, effective_to = ?,
               status = ?, institution = ?, ruleset_file = ?, published_at = ?, author = ?, changelog = ?,
               framework = ?, source_version_id = ?, config_status = ?, revision = revision + 1,
               updated_by = ?, updated_at = ?
-        WHERE id = ?`,
+        WHERE id = ? AND revision = ?`,
       [fields.jurisdiction, fields.version, fields.name, fields.ruleType, fields.effectiveFrom, fields.effectiveTo, fields.status, fields.institution, fields.rulesetFile, fields.publishedAt, fields.author, fields.changelog,
-        framework, sourceVersionId, configStatus, actor, nowText(), key]
+        framework, sourceVersionId, configStatus, actor, nowText(), key, existing.revision]
     );
+    assertAffected(updated, "监管版本已被其他人修改，请刷新后再保存");
     return versionRow(q, key);
   }), "版本编号已存在");
   clearExposureCache(key);
   await recordRevision({
-    ruleVersionId: key, objectType: "rule_version", objectKey: key, action: "UPDATE",
-    before: { version: saved.version, status: saved.status }, after: { name: fields.name, status: fields.status }, actor: fields.actor
+    ruleVersionId: key, objectType: "rule_version", objectKey: key, action,
+    before: before || {},
+    after: {
+      name: saved.name,
+      version: saved.version,
+      status: saved.status,
+      configStatus: saved.config_status || "",
+      snapshotId: supersededSnapshotId || saved.published_snapshot_id || ""
+    },
+    actor: auditActor
   });
   return saved;
 }
@@ -397,15 +484,16 @@ export async function updateClause(id, body) {
     const jurisdiction = await requireJurisdiction(q, body.jurisdiction);
     const ruleVersionId = await clauseVersionId(q, jurisdiction, body);
     await assertVersionWritable(ruleVersionId);
-    await q(
+    const updated = await q(
       `UPDATE clause_doc
           SET jurisdiction = ?, doc = ?, doc_version = ?, clause_no = ?, title = ?, body = ?, scope = ?,
               effective_from = ?, source = ?, rule_version_id = ?, clause_code = ?, regulation_name = ?,
               regulation_version = ?, revision = revision + 1, updated_by = ?, updated_at = ?
-        WHERE id = ?`,
+        WHERE id = ? AND revision = ?`,
       [jurisdiction, fields.doc, fields.docVersion, fields.clause, fields.title, fields.text, fields.scope, fields.effectiveFrom, fields.source,
-        ruleVersionId, fields.clause, fields.doc, fields.docVersion, fields.actor, nowText(), key]
+        ruleVersionId, fields.clause, fields.doc, fields.docVersion, fields.actor, nowText(), key, existing.row.revision]
     );
+    assertAffected(updated, "条款「" + existing.row.clause_no + "」已被其他人修改，请刷新后再保存");
     await saveClauseRefs(q, key, fields.referencedBy);
     await recordRevision({
       ruleVersionId, objectType: "clause_doc", objectKey: key, action: "UPDATE",

@@ -10,6 +10,19 @@ export const MAPPING_TYPES = [
   { key: "composite", label: "组合映射" }
 ];
 
+const SOURCE_TYPES = ["string", "number", "boolean", "date", "derived", "constant"];
+
+/**
+ * 标准字段允许 enum，但数据映射文档的 source_type 只允许
+ * string / number / boolean / date / derived / constant。
+ * enum 的码值本质是字符串，保存映射时统一落成 string。
+ */
+export function mappingSourceType(type) {
+  const value = String(type || "string").trim();
+  if (value === "enum") return "string";
+  return SOURCE_TYPES.includes(value) ? value : "string";
+}
+
 const CONDITION_OPS = [
   { value: "eq", label: "等于" },
   { value: "neq", label: "不等于" },

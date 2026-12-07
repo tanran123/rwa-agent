@@ -4,14 +4,21 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import {
   fetchParameterTables, fetchReferenceLists, fetchRuleDocument, fetchRuleDocuments, saveRuleDocument
 } from "@/api/config";
-import { fetchProductGroupMappings, assistProductGroup } from "@/api/product";
+import { fetchProductGroupMappings, assistProductGroup, resetProductConfig } from "@/api/product";
 import { useContext } from "@/composables/useContext";
 import ExposureOverview from "@/components/ExposureOverview.vue";
 import FieldMappingWorkbench from "@/components/FieldMappingWorkbench.vue";
+import Drawer from "@/components/Drawer.vue";
 import StandardFieldDrawer from "@/components/StandardFieldDrawer.vue";
+import StandardFieldLibraryDrawer from "@/components/StandardFieldLibraryDrawer.vue";
 import ProductGroupWizard from "@/components/ProductGroupWizard.vue";
 import FieldGroupDrawer from "@/components/FieldGroupDrawer.vue";
 import DictionaryManagerDrawer from "@/components/DictionaryManagerDrawer.vue";
+import PagePath from "@/components/PagePath.vue";
+import RuleConfigShell from "@/components/rule-config/RuleConfigShell.vue";
+import StatusChip from "@/components/rule-config/StatusChip.vue";
+import MetricStrip from "@/components/rule-config/MetricStrip.vue";
+import { mappingSourceType } from "@/utils/mappingSteps";
 import { buildExposureModel } from "@/utils/exposureModel";
 import {
   familyMeta, mappingTargetSet, matchedRules, productStatus, STATUS_META
@@ -24,7 +31,6 @@ const { session, scopeVersion, currentVersion, loadBootstrap } = useContext();
 
 const MODULES = [
   { key: "info", label: "产品组信息" },
-  { key: "exposure", label: "适用风险暴露类型" },
   { key: "fields", label: "标准字段与映射" },
   { key: "rules", label: "规则预览" }
 ];
@@ -36,6 +42,8 @@ const mappingMeta = ref(null);
 const mappingDoc = ref(null);
 const classDoc = ref(null);
 const weightDoc = ref(null);
+const dataStandardDoc = ref(null);
+const standardsOpen = ref(false);
 const tables = ref([]);
 const lists = ref([]);
 const groupMappings = ref({});
@@ -45,10 +53,13 @@ const notice = ref({ text: "", kind: "" });
 const saving = ref(false);
 // 成功保存一次自增；分组生成向导用它区分“已应用”和“已保存”。
 const saveSeq = ref(0);
-const mappingVisited = ref(false);
-const fieldPane = ref("fields");
+const mappingVisited = ref(true);
+const fieldPane = ref("mapping");
+const fieldLibraryOpen = ref(false);
+const exposureOpen = ref(false);
 const mappingRef = ref(null);
 const mappingDirty = ref(false);
+let pendingFieldTarget = null;
 const groupWizardOpen = ref(false);
 const conflict = ref("");
 let bypassLeaveGuard = false;
@@ -60,6 +71,12 @@ const selectedClasses = ref([]);
 const serverScopeFields = ref([]);
 const serverScopeReady = ref(false);
 const serverScopeRequiredFields = ref([]);
+const scopeByClass = ref({});
+const scopeRequiredByClass = ref({});
+const scopeFieldDefsByClass = ref({});
+const scopeClassState = ref({});
+const scopeClassCache = new Map();
+let scopeClassRun = 0;
 let scopeTimer = null;
 const classSearch = ref("");
 const showSelectedOnly = ref(false);
@@ -89,9 +106,19 @@ const jurisdiction = computed(() => session.jurisdiction || "");
 const version = computed(() => scopeVersion.value);
 const moduleKey = computed(() => {
   const key = String(route.params.module || "info");
-  if (key === "mapping") return "fields";
+  // exposure 是旧地址：进入字段映射页并自动打开范围抽屉，避免旧书签失效。
+  if (key === "mapping" || key === "exposure") return "fields";
   return MODULES.some((item) => item.key === key) ? key : "info";
 });
+const productInfoPath = computed(() => router.resolve({
+  name: "product-workbench",
+  params: { family: family.value, module: "info" },
+  query: {
+    entry: String(entryIndex.value),
+    jurisdiction: jurisdiction.value,
+    version: version.value
+  }
+}).href);
 
 const entry = computed(() => {
   if (!registry.value || entryIndex.value < 0) return null;
@@ -99,8 +126,44 @@ const entry = computed(() => {
 });
 const meta = computed(() => familyMeta(entry.value ? entry.value.product_family : family.value));
 const mappingBody = computed(() => (mappingDoc.value ? mappingDoc.value.body : {}));
+const dataStandards = computed(() => (
+  (dataStandardDoc.value && dataStandardDoc.value.body && dataStandardDoc.value.body.standards) || []
+));
 const statusKey = computed(() => productStatus(mappingBody.value));
 const status = computed(() => STATUS_META[statusKey.value] || STATUS_META.draft);
+const statusTone = computed(() => (
+  statusKey.value === "error" ? "danger"
+    : statusKey.value === "registered" ? "ok"
+      : statusKey.value === "configuring" ? "info" : "muted"
+));
+const headerMetrics = computed(() => [
+  {
+    key: "coverage",
+    label: "Mapping 覆盖",
+    value: scopedMappingCoverage.value.pct + "%",
+    sub: scopedMappingCoverage.value.mapped + " / " + scopedMappingCoverage.value.required,
+    tone: scopedMappingCoverage.value.pct === 100 ? "ok" : "warn"
+  },
+  {
+    key: "fields",
+    label: "标准字段",
+    value: activeFields.value.length,
+    sub: "产品字段库"
+  },
+  {
+    key: "rules",
+    label: "规则节点",
+    value: scopedNodeCounts.value.cls + " / " + scopedNodeCounts.value.rw,
+    sub: "分类 / 权重"
+  },
+  {
+    key: "checks",
+    label: "配置检查",
+    value: failedChecks.value ? failedChecks.value + " 项" : "通过",
+    sub: failedChecks.value ? "需要处理" : "全部通过",
+    tone: failedChecks.value ? "danger" : "ok"
+  }
+]);
 const targets = computed(() => mappingTargetSet(mappingBody.value));
 const classRules = computed(() => matchedRules(classDoc.value, targets.value));
 const weightRules = computed(() => matchedRules(weightDoc.value, targets.value));
@@ -340,9 +403,11 @@ const scopeStats = computed(() => ({
   required: scopedRequiredFieldNames.value.length
 }));
 function toggleAllCandidates() {
+  if (readOnly.value) return;
   selectedClasses.value = candidateRows.value.map((item) => item.code);
 }
 function clearCandidates() {
+  if (readOnly.value) return;
   const locked = overlayClassCodes.value.filter((code) => candidateRows.value.some((item) => item.code === code));
   selectedClasses.value = locked.slice();
   if (locked.length) say("全局覆盖层涉及的暴露类型为必选，已保留。", "info");
@@ -500,21 +565,38 @@ function resetFieldGroupSelection() {
   const first = standardGroups.value.find((group) => activeFields.value.some((field) => field.group === group.id));
   activeFieldGroup.value = first ? first.id : ALL_FIELD_GROUP;
 }
-function openFieldCreate() {
+function openFieldCreate(payload) {
+  if (payload && typeof payload === "object" && payload.draft) {
+    editingFieldName.value = "";
+    fieldDraft.value = { ...payload.draft };
+    pendingFieldTarget = null;
+    fieldEditorOpen.value = true;
+    return;
+  }
+  const fromTarget = !!(payload && typeof payload === "object" && payload.target && payload.target.name && typeof payload.code === "string");
+  const target = fromTarget ? payload.target : null;
+  const type = target && ["string", "number", "boolean", "date", "enum", "derived", "constant"].includes(target.type) ? target.type : "string";
   editingFieldName.value = "";
   fieldDraft.value = {
-    name: "",
-    label: "",
-    label_en: "",
-    type: "string",
-    group: activeFieldGroupId.value === ALL_FIELD_GROUP ? "" : activeFieldGroupId.value,
+    name: fromTarget ? payload.code : "",
+    label: target ? target.label : "",
+    label_en: target ? (target.labelEn || target.name.replace(/_/g, " ").toUpperCase()) : "",
+    type: type,
+    group: target && target.group && target.group !== "UNGROUPED" ? target.group : (activeFieldGroupId.value === ALL_FIELD_GROUP ? "" : activeFieldGroupId.value),
     required: false,
     status: "ACTIVE",
-    description: "",
+    description: target ? "为监管目标字段 " + target.name + " 新建的产品标准字段" : "",
     dictionary: "",
-    enum_values: []
+    enum_values: [],
+    input_mode: "manual",
+    default_value: ""
   };
+  pendingFieldTarget = target ? { target: target.name, code: fieldDraft.value.name } : null;
   fieldEditorOpen.value = true;
+}
+function closeFieldEditor() {
+  fieldEditorOpen.value = false;
+  pendingFieldTarget = null;
 }
 function openFieldEdit(field) {
   editingFieldName.value = field.name;
@@ -548,6 +630,13 @@ function handleFieldSave(field) {
   fieldDraft.value = null;
   editingFieldName.value = "";
   activeFieldGroup.value = field.group;
+  const target = pendingFieldTarget;
+  pendingFieldTarget = null;
+  if (target && target.target && mappingRef.value && typeof mappingRef.value.mapNewFieldToTarget === "function") {
+    nextTick(() => {
+      if (mappingRef.value) mappingRef.value.mapNewFieldToTarget(target.target, normalized.name);
+    });
+  }
   say("字段已修改，点「保存并同步映射」写入产品注册", "info");
 }
 function openGroupEditor() {
@@ -610,6 +699,7 @@ function definitionToField(definition, item) {
     label,
     labelEn: definition.label_en || definition.labelEn || "",
     label_en: definition.label_en || definition.labelEn || "",
+    standard_code: definition.standard_code || "",
     type: definition.type || (item && item.source_type) || "string",
     group: definition.group || (item && item.target_group) || "OTHER",
     required: definition.required !== undefined ? !!definition.required : !!(item && item.required !== false),
@@ -688,22 +778,115 @@ async function loadScope() {
       version: version.value,
       family: family.value,
       entryIndex: entryIndex.value,
-      exposureClasses: selectedClasses.value.slice()
+      exposureClasses: selectedClasses.value.slice(),
+      includeByClass: true
     });
     serverScopeFields.value = Array.isArray(data.fields) ? data.fields : [];
     serverScopeRequiredFields.value = Array.isArray(data.requiredFields) ? data.requiredFields : [];
     serverScopeReady.value = true;
+    const classes = (selectedClasses.value || []).map(String).filter(Boolean);
+    const nextFields = {};
+    const nextRequired = {};
+    const nextDefs = {};
+    const nextState = {};
+    const byClass = data.byClass && typeof data.byClass === "object" ? data.byClass : null;
+    if (byClass) {
+      classes.forEach((code) => {
+        const item = byClass[code];
+        if (!item) {
+          nextState[code] = "error";
+          return;
+        }
+        const fields = Array.isArray(item.fields) ? item.fields : [];
+        nextFields[code] = fields.map((field) => field.name).filter(Boolean);
+        nextRequired[code] = Array.isArray(item.requiredFields) ? item.requiredFields : [];
+        nextDefs[code] = fields;
+        nextState[code] = "ready";
+      });
+      scopeByClass.value = nextFields;
+      scopeRequiredByClass.value = nextRequired;
+      scopeFieldDefsByClass.value = nextDefs;
+      scopeClassState.value = nextState;
+    } else {
+      // 老服务端没有 byClass 时退回逐类型读取。
+      await loadClassScopes();
+    }
   } catch {
     serverScopeFields.value = [];
     serverScopeRequiredFields.value = [];
     serverScopeReady.value = false;
+    scopeByClass.value = {};
+    scopeRequiredByClass.value = {};
+    scopeFieldDefsByClass.value = {};
+    scopeClassState.value = Object.fromEntries(
+      (selectedClasses.value || []).map((code) => [String(code), "error"])
+    );
   }
+}
+
+/**
+ * 按暴露类型读取字段集合，用于顶部范围页签。
+ * 复用现有 scope 接口，按版本/产品/条目/类型缓存字段清单和字段画像。
+ */
+async function loadClassScopes() {
+  if (!version.value || !family.value || entryIndex.value < 0) return;
+  const classes = (selectedClasses.value || []).map(String).filter(Boolean);
+  const run = ++scopeClassRun;
+  const nextFields = {};
+  const nextRequired = {};
+  const nextDefs = {};
+  const nextState = {};
+  classes.forEach((code) => { nextState[code] = "loading"; });
+  scopeClassState.value = nextState;
+  await Promise.all(classes.map(async (code) => {
+    const key = [version.value, family.value, entryIndex.value, code].join("|");
+    const cached = scopeClassCache.get(key);
+    if (cached) {
+      nextFields[code] = cached.fields;
+      nextRequired[code] = cached.requiredFields;
+      nextDefs[code] = cached.defs || [];
+      nextState[code] = "ready";
+      return;
+    }
+    try {
+      const data = await assistProductGroup({
+        action: "scope",
+        version: version.value,
+        family: family.value,
+        entryIndex: entryIndex.value,
+        exposureClasses: [code]
+      });
+      const defs = Array.isArray(data.fields) ? data.fields : [];
+      const item = {
+        fields: defs.map((field) => field.name).filter(Boolean),
+        requiredFields: Array.isArray(data.requiredFields) ? data.requiredFields : [],
+        defs
+      };
+      scopeClassCache.set(key, item);
+      nextFields[code] = item.fields;
+      nextRequired[code] = item.requiredFields;
+      nextDefs[code] = item.defs;
+      nextState[code] = "ready";
+    } catch (err) {
+      nextState[code] = "error";
+    }
+  }));
+  if (run !== scopeClassRun) return;
+  scopeByClass.value = nextFields;
+  scopeRequiredByClass.value = nextRequired;
+  scopeFieldDefsByClass.value = nextDefs;
+  scopeClassState.value = nextState;
+}
+
+async function reloadClassScopes() {
+  scopeClassCache.clear();
+  await loadScope();
 }
 
 watch(selectedClasses, () => {
   if (loading.value) return;
   clearTimeout(scopeTimer);
-  scopeTimer = setTimeout(() => loadScope(), 250);
+  scopeTimer = setTimeout(() => { loadScope(); }, 250);
 }, { deep: true });
 
 async function load() {
@@ -712,6 +895,10 @@ async function load() {
   serverScopeReady.value = false;
   serverScopeFields.value = [];
   serverScopeRequiredFields.value = [];
+  scopeByClass.value = {};
+  scopeRequiredByClass.value = {};
+  scopeFieldDefsByClass.value = {};
+  scopeClassState.value = {};
   try {
     if (!session.ready) await loadBootstrap();
     const queryJurisdiction = String(route.query.jurisdiction || "");
@@ -747,15 +934,18 @@ async function load() {
 
     const classMeta = rows.find((item) => item.kind === "exposure_classification");
     const weightMeta = rows.find((item) => item.kind === "risk_weight");
-    const [classResult, weightResult, tableRows, listRows, groupMapResult] = await Promise.all([
+    const standardMeta = rows.find((item) => item.kind === "data_standard");
+    const [classResult, weightResult, standardResult, tableRows, listRows, groupMapResult] = await Promise.all([
       classMeta ? fetchRuleDocument(classMeta.id) : Promise.resolve(null),
       weightMeta ? fetchRuleDocument(weightMeta.id) : Promise.resolve(null),
+      standardMeta ? fetchRuleDocument(standardMeta.id) : Promise.resolve(null),
       fetchParameterTables(jurisdiction.value, version.value),
       fetchReferenceLists(jurisdiction.value, version.value),
       fetchProductGroupMappings(version.value)
     ]);
     classDoc.value = classResult ? classResult.body : null;
     weightDoc.value = weightResult ? weightResult.body : null;
+    dataStandardDoc.value = standardResult || null;
     tables.value = tableRows || [];
     lists.value = listRows || [];
     groupMappings.value = Object.fromEntries(((groupMapResult && groupMapResult.groups) || []).map((item) => [item.groupCode, item]));
@@ -781,48 +971,24 @@ async function confirmLeaveMapping() {
 }
 
 async function setFieldPane(pane) {
-  const next = pane === "mapping" ? "mapping" : "fields";
-  if (next === fieldPane.value) {
-    if (next === "mapping") {
-      mappingVisited.value = true;
-      active.value = "fields";
-    }
+  // 统一工作台：标准字段以字段库抽屉呈现，主区域始终是映射工作台。
+  if (pane === "fields") {
+    fieldLibraryOpen.value = true;
+    fieldPane.value = "mapping";
+    mappingVisited.value = true;
+    active.value = "fields";
     return;
   }
-  if (next === "fields" && fieldPane.value === "mapping" && mappingDirty.value) {
-    const yes = await askConfirm("字段映射还有未保存的修改，切换到标准字段后这些修改会保留，但离开页签会丢失。", {
-      title: "切换视图",
-      confirmText: "切换",
-      cancelText: "继续编辑"
-    });
-    if (!yes) return;
-  }
-  fieldPane.value = next;
+  fieldPane.value = "mapping";
+  mappingVisited.value = true;
   active.value = "fields";
-  if (next === "mapping") mappingVisited.value = true;
-  router.replace({
-    name: "product-workbench",
-    params: { family: family.value, module: "fields" },
-    query: {
-      entry: String(entryIndex.value),
-      jurisdiction: jurisdiction.value,
-      version: version.value,
-      pane: next
-    }
-  });
 }
 
 async function switchModule(key) {
   if (!MODULES.some((item) => item.key === key)) return;
-  if (key !== active.value && active.value === "exposure" && exposureDirty.value) {
-    const yes = await askConfirm("适用风险暴露类型还有未保存的修改，离开后这些修改会丢失。", {
-      title: "离开适用风险暴露类型",
-      confirmText: "离开",
-      cancelText: "继续编辑"
-    });
-    if (!yes) return;
-    selectedClasses.value = savedExposureClasses.value.slice();
-    ensureOverlayClasses();
+  if (key !== active.value && exposureOpen.value) {
+    if (!(await confirmDiscardExposure())) return;
+    exposureOpen.value = false;
   }
   if (key !== active.value && active.value === "fields" && mappingDirty.value) {
     const yes = await askConfirm("字段映射还有未保存的修改，离开后这些修改会丢失。", {
@@ -834,8 +1000,8 @@ async function switchModule(key) {
   }
   active.value = key;
   if (key === "fields") {
-    fieldPane.value = fieldPane.value === "mapping" ? "mapping" : "fields";
-    if (fieldPane.value === "mapping") mappingVisited.value = true;
+    fieldPane.value = "mapping";
+    mappingVisited.value = true;
   }
   router.replace({
     name: "product-workbench",
@@ -850,33 +1016,52 @@ async function switchModule(key) {
 }
 
 async function backToList() {
-  if (active.value === "exposure" && exposureDirty.value) {
-    const yes = await askConfirm("适用风险暴露类型还有未保存的修改，离开后这些修改会丢失。", {
-      title: "离开产品配置工作台",
-      confirmText: "离开",
-      cancelText: "继续编辑"
-    });
-    if (!yes) return;
-  }
+  if (!(await confirmDiscardExposure())) return;
   const leaveMapping = await confirmLeaveMapping();
   if (!leaveMapping) return;
   bypassLeaveGuard = true;
   router.push("/product-config");
 }
 
+function openExposureDrawer() {
+  exposureOpen.value = true;
+}
+
+async function confirmDiscardExposure() {
+  if (!exposureOpen.value || !exposureDirty.value) return true;
+  const yes = await askConfirm("适用风险暴露类型还有未保存的修改，关闭后这些修改会丢失。", {
+    title: "关闭适用风险暴露类型",
+    confirmText: "关闭",
+    cancelText: "继续编辑"
+  });
+  if (!yes) return false;
+  selectedClasses.value = savedExposureClasses.value.slice();
+  ensureOverlayClasses();
+  overlayAutoAdded.value = false;
+  return true;
+}
+
+async function closeExposureDrawer() {
+  if (await confirmDiscardExposure()) exposureOpen.value = false;
+}
+
+async function saveExposureAndClose() {
+  if (await saveExposureScope()) exposureOpen.value = false;
+}
+
 async function saveExposureScope() {
-  if (!registry.value || entryIndex.value < 0) return;
+  if (!registry.value || entryIndex.value < 0) return false;
   if (readOnly.value) {
     say("当前监管版本已发布，配置只读；请先撤回发布。", "warn");
-    return;
+    return false;
   }
   if (!selectedClasses.value.length) {
     say("至少选择一个适用风险暴露类型", "warn");
-    return;
+    return false;
   }
   if (!exposureDirty.value) {
     say("适用风险暴露类型没有变化", "info");
-    return;
+    return false;
   }
   const outOfScope = (mappingBody.value.mappings || []).filter((item) => (
     item && item.target_field && !scopedFieldNames.value.includes(item.target_field)
@@ -897,8 +1082,10 @@ async function saveExposureScope() {
         : "适用风险暴露类型已保存",
       "ok"
     );
+    return true;
   } catch (err) {
     say(err.message, "danger");
+    return false;
   } finally {
     saving.value = false;
   }
@@ -947,6 +1134,7 @@ async function saveInfo() {
 }
 
 function toggleCandidate(code) {
+  if (readOnly.value) return;
   if (overlayClassSet.value.has(code)) {
     say("全局覆盖层涉及的暴露类型为必选，不能取消。", "warn");
     return;
@@ -956,14 +1144,83 @@ function toggleCandidate(code) {
     : selectedClasses.value.concat(code);
 }
 
-async function removeField(name) {
-  const yes = await askConfirm("删除标准字段「" + name + "」后，保存时会同时删除它已有的映射关系。", {
-    title: "删除标准字段",
-    confirmText: "删除",
-    danger: true
+async function removeFields(names, options = {}) {
+  const list = Array.from(new Set((Array.isArray(names) ? names : [names]).filter(Boolean)));
+  if (!list.length) return;
+  if (saving.value) return;
+  if (options.confirm !== false) {
+    const yes = await askConfirm(
+      list.length === 1
+        ? "删除标准字段「" + list[0] + "」后，保存时会同时删除它已有的映射关系。"
+        : "删除选中的 " + list.length + " 个标准字段后，保存时会同时删除它们已有的映射关系。",
+      {
+        title: "删除标准字段",
+        confirmText: "删除",
+        danger: true
+      }
+    );
+    if (!yes) return;
+  }
+  const set = new Set(list);
+  const beforeCount = fields.value.length;
+  fields.value = fields.value.filter((field) => !set.has(field.name));
+  if (editingFieldName.value && set.has(editingFieldName.value)) closeFieldEditor();
+  const count = beforeCount - fields.value.length;
+  if (count) say("已移除 " + count + " 个标准字段，保存后写入产品注册", "info");
+}
+
+function removeField(name) {
+  return removeFields([name]);
+}
+
+/** 字段映射工作台已经做过影响确认，这里只负责应用删除。 */
+function applyRemoveSources(names) {
+  return removeFields(names, { confirm: false });
+}
+
+/** 批量修改标准字段属性，只应用传入的键。 */
+function applyFieldPatch(payload = {}) {
+  if (readOnly.value || saving.value) return;
+  const list = Array.isArray(payload.names) ? payload.names.filter(Boolean) : [];
+  const patch = payload.patch || {};
+  if (!list.length || !Object.keys(patch).length) return;
+  const set = new Set(list);
+  const standard = patch.standard_code
+    ? dataStandards.value.find((item) => item.standard_code === patch.standard_code)
+    : null;
+  fields.value = fields.value.map((field) => {
+    if (!set.has(field.name)) return field;
+    const next = { ...field };
+    if (patch.group !== undefined) next.group = patch.group;
+    if (patch.required !== undefined) next.required = !!patch.required;
+    if (patch.input_mode !== undefined) {
+      next.input_mode = patch.input_mode;
+      if (patch.input_mode === "manual") {
+        next.default_value = "";
+        delete next.shared_defaults;
+      } else if (patch.input_mode === "default" && patch.default_value !== undefined) {
+        next.default_value = String(patch.default_value || "");
+        delete next.shared_defaults;
+      }
+    }
+    if (patch.standard_code !== undefined) {
+      next.standard_code = patch.standard_code || "";
+      if (standard) {
+        next.type = standard.value_type || next.type || "string";
+        const domain = standard.domain || {};
+        next.dictionary = domain.dictionary || "";
+        next.enum_values = domain.dictionary
+          ? []
+          : (domain.options || []).map((item) => ({ code: item.code, label: item.label || item.code }));
+        next.unit = standard.unit || "";
+        next.precision = standard.precision == null ? null : standard.precision;
+        next.scale = standard.scale == null ? null : standard.scale;
+        next.format = standard.format || "";
+      }
+    }
+    return next;
   });
-  if (!yes) return;
-  fields.value = fields.value.filter((field) => field.name !== name);
+  say("已更新 " + list.length + " 个标准字段，点「校验并保存」写入产品注册", "info");
 }
 
 function activeDictionaryItems(code) {
@@ -995,6 +1252,7 @@ function fieldPayload(field) {
     name: field.name,
     label: field.label || field.name,
     label_en: String(field.labelEn || field.label_en || "").trim(),
+    standard_code: field.standard_code || "",
     type: field.type || "string",
     input_mode: field.input_mode || (field.type === "constant" ? "default" : "manual"),
     group: field.group || "OTHER",
@@ -1055,7 +1313,7 @@ async function saveFields() {
         const definition = definitions[item.source_field];
         if (!definition) return item;
         const next = Object.assign({}, item, {
-          source_type: definition.type,
+          source_type: mappingSourceType(definition.type),
           description: definition.label
         });
         if (definition.unit) next.unit = definition.unit;
@@ -1091,6 +1349,8 @@ async function saveFields() {
     dictionaries.value = (savedRegistry.body && savedRegistry.body.dictionaries) || [];
     groupEdits.value = [];
     mappingDoc.value = savedMapping;
+    mappingDirty.value = false;
+    if (mappingRef.value && mappingRef.value.markSaved) mappingRef.value.markSaved();
     syncFieldsFromMapping();
     if (!fieldGroupNav.value.some((group) => group.id === activeFieldGroup.value)) resetFieldGroupSelection();
     say("标准字段已保存，并同步映射字段类型", "ok");
@@ -1248,16 +1508,174 @@ async function saveMapping(body) {
   }
 }
 
+const WARNING_TYPE_LABELS = {
+  pending: "非必填未配置",
+  steps: "处理步骤缺失",
+  disabled: "映射停用",
+  "unregistered-source": "未登记映射源"
+};
+function warningSummary(warnings) {
+  const counts = {};
+  (warnings || []).forEach((item) => {
+    const key = (item && item.type) || "other";
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return Object.keys(counts).map((key) => (
+    (WARNING_TYPE_LABELS[key] || key) + " " + counts[key] + " 项"
+  )).join("；");
+}
+
 async function saveAllFieldsAndMappings() {
+  let check = mappingRef.value && typeof mappingRef.value.validateForSave === "function"
+    ? mappingRef.value.validateForSave()
+    : null;
+  // 规则文档可能已经在服务端修正（例如 V4 把遗留 calc 输入字段改为 column），
+  // 当前页面还持有旧的目标字段画像。先软重读规则文档，再重跑校验；
+  // 这样不会丢掉页面上尚未保存的映射修改，也不需要整页刷新。
+  if (check && check.blockers && check.blockers.length && mappingRef.value
+    && typeof mappingRef.value.reloadRuleDocs === "function") {
+    await mappingRef.value.reloadRuleDocs();
+    await nextTick();
+    const retry = typeof mappingRef.value.validateForSave === "function"
+      ? mappingRef.value.validateForSave()
+      : null;
+    if (retry) check = retry;
+  }
+  if (check && check.blockers && check.blockers.length) {
+    const first = check.blockers.slice(0, 3).map((item) => item.message).join("；");
+    say("保存被阻断：共 " + check.blockers.length + " 项阻断。 " + first, "danger");
+    if (mappingRef.value && mappingRef.value.openAssistantPane) mappingRef.value.openAssistantPane();
+    return;
+  }
+  if (check && check.warnings && check.warnings.length) {
+    const summary = warningSummary(check.warnings);
+    const sample = check.warnings.slice(0, 6).map((item) => item.message).join("\n");
+    const detail = "共 " + check.warnings.length + " 项：" + summary
+      + (sample ? "\n\n" + sample : "")
+      + (check.warnings.length > 6 ? "\n…… 共 " + check.warnings.length + " 项" : "");
+    const yes = await askConfirm("保存前检查发现 " + check.warnings.length + " 项警告，是否继续保存？", {
+      title: "保存前检查",
+      detail: detail,
+      confirmText: "继续保存",
+      cancelText: "返回处理"
+    });
+    if (!yes) return;
+  }
   await saveFields();
+}
+
+async function resetProduct() {
+  if (!entry.value || !registry.value) {
+    say("当前产品还没有准备好。", "warn");
+    return;
+  }
+  if (readOnly.value) {
+    say("当前监管版本已发布，配置只读；请先撤回发布。", "warn");
+    return;
+  }
+  if (saving.value) return;
+  const fieldCount = activeFields.value.length;
+  const mappingCount = (mappingBody.value.mappings || []).length;
+  const detail = [
+    "将删除产品族 " + family.value + " 的 " + fieldCount + " 个标准字段。",
+    "将清空映射文档 " + (entry.value.data_mapping_ref || "—") + " 的 " + mappingCount + " 条监管字段关联。",
+    "字段分组、码值字典、适用风险暴露类型和产品注册信息保留。",
+    "该产品族下的业务产品组会一起失去这些字段和映射。",
+    mappingDirty.value ? "当前未保存的字段和映射修改也会丢失。" : "",
+    "此操作不可撤销；如需保留，请先导出字段和映射备份。"
+  ].filter(Boolean).join("\n");
+  const yes = await askConfirm("确认重置本产品配置？", {
+    title: "重置本产品",
+    detail,
+    confirmText: "确认重置",
+    cancelText: "取消",
+    danger: true
+  });
+  if (!yes) return;
+  saving.value = true;
+  try {
+    const result = await resetProductConfig(family.value, {
+      version: version.value,
+      entryIndex: entryIndex.value,
+      keepGroups: true
+    });
+    await load();
+    if (mappingRef.value && typeof mappingRef.value.resetLocalState === "function") {
+      mappingRef.value.resetLocalState();
+    }
+    mappingDirty.value = false;
+    saveSeq.value += 1;
+    say(
+      "已重置：删除 " + (result.fieldsRemoved || 0) + " 个标准字段，清空 "
+      + (result.mappingsRemoved || 0) + " 条映射；字段分组和码值字典已保留。",
+      "ok"
+    );
+  } catch (err) {
+    if (err && err.status === 409) {
+      conflict.value = err.message || "配置已被其他人更新，请重新加载后再试。";
+    } else {
+      say(err.message || "重置失败", "danger");
+    }
+  } finally {
+    saving.value = false;
+  }
 }
 
 function exportLocalMapping() {
   if (mappingRef.value && mappingRef.value.exportMappings) mappingRef.value.exportMappings();
 }
 
-function applyAssistantGroups(groups) {
-  if (readOnly.value || !Array.isArray(groups) || !groups.length) return;
+function applyAssistantStandardFields(list) {
+  if (readOnly.value || !Array.isArray(list) || !list.length) return;
+  const standardFor = (item) => {
+    const explicit = item.standard_code || item.standardCode || "";
+    if (explicit) return explicit;
+    const name = String(item.name || "").toLowerCase();
+    const label = String(item.label || "").trim();
+    const hit = dataStandards.value.find((standard) => (
+      (name && String(standard.name || "").toLowerCase() === name)
+      || (label && String(standard.label || "").trim() === label)
+    ));
+    return hit ? hit.standard_code : "";
+  };
+  let added = 0;
+  let updated = 0;
+  list.forEach((item) => {
+    if (!item) return;
+    const name = String(item.name || item.code || "").trim();
+    if (!name) return;
+    const next = {
+      name: name,
+      label: item.label || name,
+      label_en: item.label_en || item.labelEn || "",
+      standard_code: standardFor(item),
+      type: item.type || "string",
+      group: item.group || "",
+      input_mode: item.input_mode || item.inputMode || (item.type === "constant" ? "default" : "manual"),
+      default_value: item.default_value || item.defaultValue || "",
+      required: !!item.required,
+      status: item.status || "ACTIVE",
+      description: item.description || item.label || name,
+      dictionary: item.dictionary || "",
+      enum_values: Array.isArray(item.enum_values) ? item.enum_values : [],
+      precision: item.precision == null ? null : item.precision,
+      scale: item.scale == null ? null : item.scale,
+      format: item.format || "",
+      count: 0
+    };
+    const index = fields.value.findIndex((field) => field.name === name);
+    if (index >= 0) {
+      fields.value[index] = { ...fields.value[index], ...next, count: fields.value[index].count || 0 };
+      updated += 1;
+    } else {
+      fields.value.push(next);
+      added += 1;
+    }
+  });
+  say("已应用助手建议：新增 " + added + " 个、更新 " + updated + " 个标准字段，保存字段时写入。", "info");
+}
+
+function applyAssistantGroups(groups) {  if (readOnly.value || !Array.isArray(groups) || !groups.length) return;
   const current = standardGroups.value.map((group) => ({
     id: group.id,
     label: group.label,
@@ -1451,14 +1869,10 @@ function openExposureConfig() {
 }
 
 function syncPaneFromRoute() {
-  const raw = String(route.params.module || "");
-  const pane = String(route.query.pane || "");
-  if (raw === "mapping" || pane === "mapping") {
-    fieldPane.value = "mapping";
-    mappingVisited.value = true;
-  } else if (pane === "fields" || raw === "fields") {
-    fieldPane.value = "fields";
-  }
+  // 兼容旧链接 ?pane=fields：打开字段库抽屉，主区域仍是统一映射工作台。
+  if (String(route.query.pane || "") === "fields") fieldLibraryOpen.value = true;
+  fieldPane.value = "mapping";
+  mappingVisited.value = true;
 }
 
 watch(
@@ -1466,6 +1880,7 @@ watch(
   () => {
     active.value = moduleKey.value;
     syncPaneFromRoute();
+    if (String(route.params.module || "") === "exposure") exposureOpen.value = true;
   }
 );
 
@@ -1473,15 +1888,23 @@ onMounted(async () => {
   await nextTick();
   await load();
   syncPaneFromRoute();
+  if (String(route.params.module || "") === "exposure") exposureOpen.value = true;
 });
 
 onBeforeRouteLeave(async (to, from) => {
-  // 同页签切换（module 参数变化）已由 switchModule 处理。
-  if (to.name === from.name) return true;
+  // 同页签切换（module 参数变化）已由 switchModule 处理；面包屑直接改地址时仍要确认范围修改。
+  if (to.name === from.name) {
+    if (exposureOpen.value) {
+      if (!(await confirmDiscardExposure())) return false;
+      exposureOpen.value = false;
+    }
+    return true;
+  }
   if (bypassLeaveGuard) {
     bypassLeaveGuard = false;
     return true;
   }
+  if (!(await confirmDiscardExposure())) return false;
   if (!mappingDirty.value) return true;
   return askConfirm("字段映射还有未保存的修改，离开后这些修改会丢失。", {
     title: "离开字段映射",
@@ -1492,11 +1915,14 @@ onBeforeRouteLeave(async (to, from) => {
 </script>
 
 <template>
-  <div class="pws-shell">
+  <RuleConfigShell class="pws-shell" :class="{ 'pws-shell-fields': moduleKey === 'fields', 'has-mapping': !!mappingMeta }">
+    <div v-if="moduleKey === 'fields'" class="pws-crumb-bar">
+      <PagePath leaf="标准字段与映射" :leaf-parent="productInfoPath" />
+    </div>
     <div class="pws-top">
       <button type="button" class="btn sm" @click="backToList">← 返回产品管理</button>
       <span class="spacer"></span>
-      <span class="dim" style="font-size: 12px">{{ jurisdiction }} · {{ version }}</span>
+      <span class="dim" style="font-size: 12px">当前版本 <span class="pg-code-sm">{{ version }}</span></span>
     </div>
 
     <div v-if="loading" class="loading"><span class="spin"></span>正在读取产品配置</div>
@@ -1508,15 +1934,16 @@ onBeforeRouteLeave(async (to, from) => {
           <div class="pws-head-title">
             <h1>{{ meta.name }}</h1>
             <span class="pws-tag blue">{{ entry.product_family }}</span>
-            <span class="pr-status" :class="statusKey">{{ status.label }}</span>
+            <StatusChip :tone="statusTone" :label="status.label" />
           </div>
           <div class="pws-subline">
             <span class="mono">{{ entry.data_mapping_ref }} v{{ entry.data_mapping_version || mappingBody.version || "—" }}</span>
             <span v-if="mappingBody.source_system">{{ mappingBody.source_system }}</span>
-            <span>映射 {{ scopedMappingCoverage.mapped }} / {{ scopedMappingCoverage.required }} · {{ scopedMappingCoverage.pct }}%</span>
+            <span>映射 {{ scopedMappingCoverage.mapped }} / {{ scopedMappingCoverage.required }}，{{ scopedMappingCoverage.pct }}%</span>
             <span>规则 {{ ruleSets.classification_rule_ref || "—" }} / {{ ruleSets.risk_weight_rule_ref || "—" }}</span>
           </div>
         </div>
+        <MetricStrip class="pws-header-metrics" :items="headerMetrics" />
       </div>
 
       <nav class="pws-modtabs">
@@ -1594,172 +2021,158 @@ onBeforeRouteLeave(async (to, from) => {
         </div>
       </section>
 
-      <section v-show="moduleKey === 'fields'" class="pws-module" :class="{ 'pws-module-compact': fieldPane === 'mapping' }">
-        <nav class="pws-subtabs">
-          <button type="button" :class="{ on: fieldPane === 'fields' }" @click="setFieldPane('fields')">标准字段</button>
-          <button type="button" :class="{ on: fieldPane === 'mapping' }" @click="setFieldPane('mapping')">字段映射</button>
+      <section v-show="moduleKey === 'fields'" class="pws-module pws-module-unified">
+        <div class="pws-unified-head">
+          <button type="button" class="pws-workspace-back" title="返回产品配置工作台" @click="switchModule('info')">← 产品配置</button>
+          <div class="pws-unified-title">
+            <h3>{{ family }} · {{ version }}</h3>
+            <span>标准字段与映射</span>
+          </div>
           <span class="spacer"></span>
-          <button type="button" class="btn sm" :disabled="readOnly" @click="groupWizardOpen = true">智能助手</button>
-          <template v-if="fieldPane === 'fields'">
-            <button type="button" class="btn sm" @click="openFieldCreate">＋ 字段</button>
-            <button type="button" class="btn sm" :disabled="saving || readOnly" @click="saveFields">{{ saving ? "保存中" : "保存字段" }}</button>
-          </template>
-          <button type="button" class="btn sm primary" :disabled="saving || readOnly" @click="saveAllFieldsAndMappings">{{ saving ? "保存中" : "保存全部" }}</button>
-        </nav>
-        <div v-show="fieldPane === 'fields'" class="panel">
-          <div class="panel-head">
-            <h3>产品标准字段</h3>
-            <span class="tag">{{ activeFields.length }} 个字段 · {{ standardGroups.length }} 分组</span>
-            <span class="tag green">人工 {{ fieldModeCounts.manual }}</span>
-            <span class="tag blue">默认 {{ fieldModeCounts.default }}</span>
-            <span v-if="missingEnglishCount" class="tag amber">英文名待补 {{ missingEnglishCount }}</span>
-            <span class="spacer"></span>
-            <input v-model="fieldSearch" class="pws-search" type="search" placeholder="搜索编码 / 中英文名 / 说明 / 字典" />
-            <button type="button" class="btn sm" @click="openFieldCreate">＋ 字段</button>
-            <button type="button" class="btn sm" @click="openGroupEditor">分组管理</button>
-            <button type="button" class="btn sm" @click="openDictionaries">码值字典</button>
-            <button type="button" class="btn sm" @click="openFieldImport">批量导入</button>
-            <button type="button" class="btn sm" @click="exportFields">导出字段</button>
-            <button type="button" class="btn sm primary" :disabled="saving || readOnly" @click="saveFields">{{ saving ? "保存中" : "保存并同步映射" }}</button>
-          </div>
-          <div class="panel-body">
-
-            <div v-if="fieldImportOpen" class="pws-import">
-              <div class="pws-import-head">
-                <b>批量导入标准字段</b>
-                <span class="mini">列顺序：字段编码, 中文名, 英文名, 类型, 分组编码, 必填, 单位, 精度, 小数位, 格式, 字典编码, 临时枚举, 中文说明, 英文说明, 来源列名, 别名, 状态, 输入方式(manual/default), 默认值</span>
-              </div>
-              <textarea v-model="fieldImportText" rows="6" placeholder="CUST_NO,客户号,Customer No,string,OBLIGOR_PROFILE,true,,,,,CUST_TYPE,,,,,,"></textarea>
-              <p class="hint">临时枚举写 `CODE=名称`，多个用分号分隔；别名用分号分隔。导入先解析，逐行显示错误，确认后只写入没有错误的行。</p>
-              <div class="pws-import-acts">
-                <button type="button" class="btn sm" @click="fieldImportOpen = false; fieldImportPreview = []">取消</button>
-                <button type="button" class="btn sm" @click="applyFieldImport">解析预览</button>
-                <button type="button" class="btn sm primary" :disabled="!fieldImportPreview.some((row) => !row.errors.length)" @click="confirmFieldImport">确认导入</button>
-              </div>
-              <div v-if="fieldImportPreview.length" class="table-wrap" style="margin-top: 10px">
-                <table class="tbl compact">
-                  <thead><tr><th style="width: 54px">行号</th><th>字段编码</th><th>中文名</th><th>英文名</th><th>错误</th></tr></thead>
-                  <tbody>
-                    <tr v-for="row in fieldImportPreview" :key="row.line" :class="{ 'row-bad': row.errors.length }">
-                      <td class="num">{{ row.line }}</td>
-                      <td class="mono small">{{ row.field.name }}</td>
-                      <td>{{ row.field.label }}</td>
-                      <td>{{ row.field.labelEn || "—" }}</td>
-                      <td><span v-if="row.errors.length" class="tag danger">{{ row.errors.join("；") }}</span><span v-else class="tag green">可导入</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="pws-field-split" :class="{ collapsed: !fieldNavOpen }">
-              <aside v-show="fieldNavOpen" class="pws-groupnav">
-                <div class="pws-groupnav-head">
-                  <span>字段分组</span>
-                  <button type="button" class="pws-gn-toggle" title="收起分组导航" @click="fieldNavOpen = false">‹</button>
-                </div>
-                <div class="pws-groupnav-list">
-                  <button
-                    v-for="group in fieldGroupNav"
-                    :key="group.id"
-                    type="button"
-                    class="pws-groupnav-item"
-                    :class="{ on: activeFieldGroupId === group.id, faded: fieldQuery && !group.matched, empty: group.total === 0 }"
-                    @click="selectFieldGroup(group.id)"
-                  >
-                    <span class="pws-gn-row">
-                      <b>{{ group.label }}</b>
-                      <span class="pws-gn-count">{{ fieldQuery ? group.matched + " / " + group.total : group.total }}</span>
-                    </span>
-                    <span class="pws-gn-code mono">{{ group.code }}</span>
-                  </button>
-                </div>
-                <div class="pws-groupnav-foot">
-                  <button type="button" class="btn xs" @click="openGroupEditor">编辑分组</button>
-                </div>
-              </aside>
-
-              <div class="pws-fieldmain">
-                <div class="pws-fieldmain-head">
-                  <div>
-                    <h4>{{ selectedFieldGroup.label }}</h4>
-                    <span class="mini">
-                      <span class="mono">{{ selectedFieldGroup.code }}</span>
-                      · {{ fieldQuery ? selectedFieldGroup.matched + " 个匹配 / " : "" }}{{ selectedFieldGroup.total }} 个字段
-                    </span>
-                  </div>
-                  <div class="pws-fieldmain-actions">
-                    <button v-if="!fieldNavOpen" type="button" class="btn sm" @click="fieldNavOpen = true">显示分组</button>
-                    <button type="button" class="btn sm" @click="openFieldCreate">＋ 新增字段</button>
-                  </div>
-                </div>
-
-                <div class="pws-field-scroll">
-                  <table class="pws-fieldtable">
-                    <thead>
-                      <tr>
-                        <th style="width: 190px">字段编码</th>
-                        <th style="width: 160px">中文名</th>
-                        <th style="width: 170px">英文名</th>
-                        <th v-if="showFieldGroupColumn" style="width: 160px">所属分组</th>
-                        <th style="width: 86px">类型</th>
-                        <th style="width: 92px">输入方式</th>
-                        <th style="width: 52px">必填</th>
-                        <th style="width: 140px">字典</th>
-                        <th style="width: 64px">状态</th>
-                        <th style="width: 150px">操作</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="field in visibleFields" :key="field.name">
-                        <td class="pws-field-code" :title="field.name">
-                          <span class="mono">{{ field.name }}</span>
-                          <button v-if="field.count" type="button" class="pws-count-chip" :title="'在字段映射中查看引用 ' + field.name + ' 的 ' + field.count + ' 条映射'" @click="focusFieldInMapping(field)">映射 {{ field.count }}</button>
-                        </td>
-                        <td class="pws-field-name-cell">
-                          <div>{{ field.label }}</div>
-                          <div class="pws-desc" :title="field.description">{{ field.description || "—" }}</div>
-                        </td>
-                        <td><span v-if="field.labelEn || field.label_en">{{ field.labelEn || field.label_en }}</span><span v-else class="tag amber">待补</span></td>
-                        <td v-if="showFieldGroupColumn">{{ groupLabelOf(field.group) }}</td>
-                        <td><span class="tag">{{ field.type }}</span></td>
-                        <td>
-                          <span class="tag" :class="(field.input_mode || (field.type === 'constant' ? 'default' : 'manual')) === 'default' ? 'blue' : 'green'">
-                            {{ (field.input_mode || (field.type === "constant" ? "default" : "manual")) === "default" ? "默认值" : "人工输入" }}
-                          </span>
-                          <div v-if="(field.input_mode || 'manual') === 'default' && field.shared_defaults" class="dim" style="font-size: 10px">多个常量值，按映射行维护</div>
-                          <div v-else-if="(field.input_mode || 'manual') === 'default' && field.default_value" class="mono dim" style="font-size: 10px">{{ field.default_value }}</div>
-                        </td>
-                        <td class="pws-field-check">{{ field.required ? "是" : "否" }}</td>
-                        <td><span v-if="field.dictionary" class="tag blue" :title="field.dictionary">{{ dictionaryName(field.dictionary) || field.dictionary }}</span><span v-else class="dim">—</span></td>
-                        <td><span class="tag" :class="field.status === 'DISABLED' ? 'muted' : 'green'">{{ field.status === "DISABLED" ? "停用" : "启用" }}</span></td>
-                        <td>
-                          <button type="button" class="btn xs" @click="openFieldEdit(field)">编辑</button>
-                          <button type="button" class="btn xs" @click="copyField(field)">复制</button>
-                          <button type="button" class="btn xs danger" @click="removeField(field.name)">删除</button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <p v-if="!visibleFields.length" class="dim" style="padding: 16px">
-                    {{ fieldQuery ? "没有匹配的标准字段。" : "这个分组还没有标准字段。" }}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <p class="hint">标准字段按产品注册的 standard_fields 保存；保存时同步映射文档的源字段类型和说明。字段到规则字段的映射只在「字段映射」里维护，产品注册不再保存映射目标。</p>
-          </div>
+          <button type="button" class="btn sm" @click="exportFields">导出字段</button>
+          <button type="button" class="btn sm" :disabled="readOnly" @click="openFieldCreate">＋ 新建字段</button>
+          <button type="button" class="btn sm primary" :disabled="saving || readOnly" @click="saveAllFieldsAndMappings">{{ saving ? "校验并保存" : "校验并保存" }}</button>
         </div>
+        <div v-if="!mappingMeta" class="notice warn">这个产品组还没有字段映射文档。可以先在字段库维护标准字段，或检查产品注册。</div>
+        <FieldMappingWorkbench
+          v-else-if="mappingVisited"
+          ref="mappingRef"
+          :meta="mappingMeta"
+          :document="mappingBody"
+          :docs="docs"
+          :standard-fields="activeFields"
+          :standard-field-groups="standardGroups"
+          :data-standards="dataStandards"
+          :scope-classes="selectedClasses"
+          :scope-class-labels="scopeClassLabels"
+          :scope-fields="scopedFieldNames"
+          :scope-field-defs="serverScopeFields"
+          :scope-by-class="scopeByClass"
+          :scope-required-by-class="scopeRequiredByClass"
+          :scope-field-defs-by-class="scopeFieldDefsByClass"
+          :scope-class-state="scopeClassState"
+          :required-fields="overlayFieldNames"
+          :dictionaries="dictionaries"
+          :read-only="readOnly"
+          :saving="saving"
+          :workspace-title="family + ' · ' + version"
+          :version="version"
+          :family="family"
+          :entry-index="entryIndex"
+          :jurisdiction="jurisdiction"
+          @save="saveMapping"
+          @edit-scope="openExposureDrawer"
+          @update:dirty="mappingDirty = $event"
+          @create-source="openFieldCreate"
+          @edit-source="openFieldEdit"
+          @open-field-library="fieldLibraryOpen = true"
+          @open-assistant="groupWizardOpen = true"
+          @back="switchModule('info')"
+          @save-all="saveAllFieldsAndMappings"
+          @export-fields="exportFields"
+          @reload-scope="reloadClassScopes"
+          @apply-standard-fields="applyAssistantStandardFields"
+          @apply-dictionaries="applyAssistantDictionaries"
+          @remove-sources="applyRemoveSources"
+          @update-sources="applyFieldPatch"
+          @reset-product="resetProduct"
+          @open-standards="standardsOpen = true"
+        />
       </section>
 
+      <StandardFieldLibraryDrawer
+        :open="fieldLibraryOpen"
+        :fields="activeFields"
+        :groups="standardGroups"
+        :dictionaries="dictionaries"
+        :standards="dataStandards"
+        :read-only="readOnly"
+        :saving="saving"
+        @close="fieldLibraryOpen = false"
+        @create="openFieldCreate"
+        @edit="openFieldEdit"
+        @copy="copyField"
+        @remove="removeField"
+        @remove-many="removeFields"
+        @manage-groups="openGroupEditor"
+        @manage-dictionaries="openDictionaries"
+        @import="fieldImportOpen = true"
+        @export="exportFields"
+        @save="saveFields"
+      />
+      <Drawer :open="standardsOpen" wide title="数据标准" @close="standardsOpen = false">
+        <p class="hint" style="margin-bottom: 10px">
+          数据标准是字段语义、值类型、字典和缺失策略的唯一来源。标准字段通过「数据标准」下拉引用，保存时继承类型和字典。
+        </p>
+        <div v-if="!dataStandards.length" class="notice warn">当前监管版本还没有数据标准文档。</div>
+        <div v-else class="table-wrap">
+          <table class="tbl compact">
+            <thead>
+              <tr>
+                <th>数据标准</th>
+                <th>中文名</th>
+                <th style="width: 90px">值类型</th>
+                <th>字典 / 枚举</th>
+                <th style="width: 70px">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="standard in dataStandards" :key="standard.standard_code">
+                <td>
+                  <div class="mono">{{ standard.standard_code }}</div>
+                  <div class="dim" style="font-size: 10px">{{ standard.name || "" }}</div>
+                </td>
+                <td>{{ standard.label }}</td>
+                <td><span class="tag">{{ standard.value_type }}</span></td>
+                <td>
+                  <span v-if="standard.domain && standard.domain.dictionary" class="tag blue">{{ standard.domain.dictionary }}</span>
+                  <span v-else-if="standard.domain && (standard.domain.options || []).length" class="dim">{{ (standard.domain.options || []).length }} 个枚举值</span>
+                  <span v-else class="dim">—</span>
+                </td>
+                <td><span class="tag" :class="standard.status === 'DISABLED' ? '' : 'green'">{{ standard.status === "DISABLED" ? "停用" : "启用" }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Drawer>
+      <Drawer :open="fieldImportOpen" wide title="批量导入标准字段" @close="fieldImportOpen = false; fieldImportPreview = []">
+        <div class="pws-import">
+          <div class="pws-import-head">
+            <b>批量导入标准字段</b>
+            <span class="mini">列顺序：字段编码, 中文名, 英文名, 类型, 分组编码, 必填, 单位, 精度, 小数位, 格式, 字典编码, 临时枚举, 中文说明, 英文说明, 来源列名, 别名, 状态, 输入方式(manual/default), 默认值</span>
+          </div>
+          <textarea v-model="fieldImportText" rows="6" placeholder="CUST_NO,客户号,Customer No,string,OBLIGOR_PROFILE,true,,,,,CUST_TYPE,,,,,,"></textarea>
+          <p class="hint">临时枚举写 CODE=名称，多个用分号分隔；别名用分号分隔。导入先解析，逐行显示错误，确认后只写入没有错误的行。</p>
+          <div class="pws-import-acts">
+            <button type="button" class="btn sm" @click="fieldImportOpen = false; fieldImportPreview = []">取消</button>
+            <button type="button" class="btn sm" @click="applyFieldImport">解析预览</button>
+            <button type="button" class="btn sm primary" :disabled="!fieldImportPreview.some((row) => !row.errors.length)" @click="confirmFieldImport">确认导入</button>
+          </div>
+          <div v-if="fieldImportPreview.length" class="table-wrap" style="margin-top: 10px">
+            <table class="tbl compact">
+              <thead><tr><th style="width: 54px">行号</th><th>字段编码</th><th>中文名</th><th>英文名</th><th>错误</th></tr></thead>
+              <tbody>
+                <tr v-for="row in fieldImportPreview" :key="row.line" :class="{ 'row-bad': row.errors.length }">
+                  <td class="num">{{ row.line }}</td>
+                  <td class="mono small">{{ row.field.name }}</td>
+                  <td>{{ row.field.label }}</td>
+                  <td>{{ row.field.labelEn || "—" }}</td>
+                  <td><span v-if="row.errors.length" class="tag danger">{{ row.errors.join("；") }}</span><span v-else class="tag green">可导入</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Drawer>
       <StandardFieldDrawer
         :open="fieldEditorOpen"
         :field="fieldDraft"
         :original-name="editingFieldName"
         :groups="standardGroups"
         :dictionaries="dictionaries"
+        :standards="dataStandards"
         :existing-names="fields.map((field) => field.name)"
-        @close="fieldEditorOpen = false"
+        @close="closeFieldEditor"
         @save="handleFieldSave"
         @dictionaries="openDictionaries"
       />
@@ -1796,18 +2209,17 @@ onBeforeRouteLeave(async (to, from) => {
         @save-all="saveAllFieldsAndMappings"
       />
 
-      <section v-show="moduleKey === 'exposure'" class="pws-module">
-        <div class="panel">
+      <Drawer :open="exposureOpen" wide title="适用风险暴露类型" @close="closeExposureDrawer">
+        <div class="panel pws-exposure-panel">
           <div class="panel-head">
-            <h3>适用风险暴露类型</h3>
             <span class="tag">{{ selectedClasses.length }} 个已选</span>
             <span v-if="exposureDirty && !readOnly" class="tag amber">有未保存修改</span>
             <span v-if="overlayAutoAdded && !readOnly" class="tag amber">已自动补选全局覆盖层类型，请保存</span>
             <span class="spacer"></span>
             <span class="dim" style="font-size: 11.5px">选择结果决定字段映射的监管目标字段范围</span>
-            <button type="button" class="btn sm primary" :disabled="saving || readOnly || !exposureDirty" @click="saveExposureScope">{{ saving ? "保存中" : "保存适用风险暴露类型" }}</button>
           </div>
           <div class="panel-body">
+            <p v-if="readOnly" class="notice warn">当前监管版本已发布，适用风险暴露类型只读。要修改请先到监管规则维护工作台撤回发布。</p>
             <div class="notice info">
               <span class="ni">i</span>
               <div>只显示分类规则和权重规则实际引用到的字段。选中的暴露类型越多，字段映射需要覆盖的监管目标字段越多。</div>
@@ -1820,8 +2232,8 @@ onBeforeRouteLeave(async (to, from) => {
             <div class="pws-exp-toolbar">
               <input v-model="classSearch" class="pws-search" type="search" placeholder="搜索暴露类型编码 / 名称 / 业务分支" />
               <label class="pws-inline-check"><input v-model="showSelectedOnly" type="checkbox" /> 只看已选</label>
-              <button type="button" class="btn sm" @click="toggleAllCandidates">全选</button>
-              <button type="button" class="btn sm" @click="clearCandidates">清空</button>
+              <button type="button" class="btn sm" :disabled="readOnly" @click="toggleAllCandidates">全选</button>
+              <button type="button" class="btn sm" :disabled="readOnly" @click="clearCandidates">清空</button>
               <span class="spacer"></span>
               <span class="dim" style="font-size: 11px">
                 分类节点 {{ scopeStats.cls }} · 权重节点 {{ scopeStats.rw }} · 涉及字段 {{ scopeStats.fields }} · 必填字段 {{ scopeStats.required }}
@@ -1851,7 +2263,7 @@ onBeforeRouteLeave(async (to, from) => {
                     :title="item.locked ? '全局覆盖层涉及的暴露类型，必须纳入适用风险暴露类型' : ''"
                     @click="toggleCandidate(item.code)"
                   >
-                    <td><input type="checkbox" :checked="item.selected" :disabled="item.locked" @click.stop @change="toggleCandidate(item.code)" /></td>
+                    <td><input type="checkbox" :checked="item.selected" :disabled="item.locked || readOnly" @click.stop @change="toggleCandidate(item.code)" /></td>
                     <td>
                       <b>{{ item.label }}</b>
                       <span v-if="item.locked" class="tag amber" style="margin-left: 6px">全局覆盖层 · 必选</span>
@@ -1887,30 +2299,13 @@ onBeforeRouteLeave(async (to, from) => {
             </div>
           </div>
         </div>
-      </section>
-
-      <section v-show="moduleKey === 'fields' && fieldPane === 'mapping'" class="pws-module">
-        <div v-if="!mappingMeta" class="notice warn">这个产品组还没有字段映射文档。</div>
-        <FieldMappingWorkbench
-          v-else-if="mappingVisited"
-          ref="mappingRef"
-          :meta="mappingMeta"
-          :document="mappingBody"
-          :docs="docs"
-          :standard-fields="activeFields"
-          :standard-field-groups="standardGroups"
-          :scope-classes="selectedClasses"
-          :scope-class-labels="scopeClassLabels"
-          :scope-fields="scopedFieldNames"
-          :scope-field-defs="serverScopeFields"
-          :required-fields="overlayFieldNames"
-          :read-only="readOnly"
-          :jurisdiction="jurisdiction"
-          @save="saveMapping"
-          @edit-scope="switchModule('exposure')"
-          @update:dirty="mappingDirty = $event"
-        />
-      </section>
+        <template #footer>
+          <button type="button" class="btn" @click="closeExposureDrawer">取消</button>
+          <button type="button" class="btn primary" :disabled="saving || readOnly || !exposureDirty" @click="saveExposureAndClose">
+            {{ saving ? "保存中" : "保存适用风险暴露类型" }}
+          </button>
+        </template>
+      </Drawer>
 
       <section v-show="moduleKey === 'rules'" class="pws-module">
         <div class="panel">
@@ -1944,5 +2339,12 @@ onBeforeRouteLeave(async (to, from) => {
         </div>
       </section>
     </template>
-  </div>
+  </RuleConfigShell>
 </template>
+
+<style scoped>
+.pws-subline > span + span {
+  padding-left: 9px;
+  border-left: 1px solid var(--border);
+}
+</style>

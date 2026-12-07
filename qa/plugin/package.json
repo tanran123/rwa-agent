@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-rwa-qa-manager",
-  "version": "0.7.0-p1.13",
+  "version": "0.7.0-p1.16",
   "description": "RWA Intelligent QA Manager: single-user governance workbench, dynamic test proposals and automation-ready test assets.",
   "private": true,
   "type": "module",

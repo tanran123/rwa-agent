@@ -39,12 +39,16 @@ export function structuralIssues(body) {
   let count = 0;
   const seen = new Set();
   ((body && body.mappings) || []).forEach((item) => {
-    if (!item || !item.source_field || !item.target_field) count += 1;
-    if (item && item.target_field) {
-      if (seen.has(item.target_field)) count += 1;
-      seen.add(item.target_field);
+    if (!item || !item.target_field) {
+      count += 1;
+      return;
     }
-    const steps = (item && item.transform && item.transform.parameters && item.transform.parameters.steps) || [];
+    // 常量映射允许 source_field 为空，表示该目标字段固定为默认值。
+    const constant = item.transform && item.transform.type === "constant";
+    if (!item.source_field && !constant) count += 1;
+    if (seen.has(item.target_field)) count += 1;
+    seen.add(item.target_field);
+    const steps = (item.transform && item.transform.parameters && item.transform.parameters.steps) || [];
     steps.forEach((step) => { if (validateStep(step).length) count += 1; });
   });
   return count;

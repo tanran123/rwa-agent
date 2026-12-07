@@ -4,7 +4,7 @@ import cors from "@koa/cors";
 import bodyParser from "koa-bodyparser";
 import { Readable } from "node:stream";
 import { query } from "./db.js";
-import { annotatedUpload, applyMeasureChoices, auditWorkbook, classifyUpload, detectMeasureProducts, mapMeasureFields, measureDemo, readClassifyTrace, readMeasureRun, readUploadedWorkbook, saveMeasureRun, weightUpload } from "./measure.js";
+import { annotatedUpload, applyMeasureChoices, auditWorkbook, classifyUpload, detectMeasureProducts, mapMeasureFields, measureDemo, measureProductCatalog, measureTemplateDownload, readClassifyTrace, readMeasureImportBatch, readMeasureRun, readUploadedWorkbook, saveMeasureRun, weightUpload } from "./measure.js";
 import { paperView, uploadSamples } from "./paper.js";
 import {
   archiveSubtask, createRwaTask, createSubtask, deleteRwaTask, deleteSubtask, getRwaTask,
@@ -17,7 +17,7 @@ import { configProducts, productGroupMappings } from "./productStandard.js";
 import { buildProductAssistContext } from "./productAssist.js";
 import {
   readGroupConstraints, readGroupProposal, readGroupRun,
-  saveGroupConstraints, streamGroupWorkflow
+  saveGroupConstraints, streamGroupWorkflow, updateGroupProposalStatus
 } from "./productGroupWorkflow.js";
 import {
   closeSession, createOrGetSession, getSession, readSession, readSessionMessages,
@@ -61,7 +61,7 @@ import {
 } from "./ruleWrite.js";
 import { requestContext } from "./requestContext.js";
 import {
-  createRuleDocument, deleteRuleDocument, ruleDocument, ruleDocuments,
+  createRuleDocument, deleteRuleDocument, resetProductConfig, ruleDocument, ruleDocuments,
   saveRuleDocument, validateRuleBody, validateRuleDocumentById
 } from "./ruleDocs.js";
 import {
@@ -191,6 +191,23 @@ router.get("/health", async (ctx) => {
   await query("SELECT 1 AS ok");
   ctx.body = { ok: true };
 });
+
+// QA 隔离探针：只在 QA_PROBE=1 时注册，生产默认不存在这个路由。
+// 作用是把「这个 Koa 到底连了哪个库」变成可查询的事实，而不是靠环境变量约定。
+if (process.env.QA_PROBE === "1") {
+  router.get("/health/qa", async (ctx) => {
+    const rows = await query(
+      "SELECT DATABASE() AS db, @@read_only AS readOnly, @@hostname AS host"
+    );
+    const row = rows[0] || {};
+    ctx.body = {
+      app: "koa",
+      db: row.db || "",
+      readOnly: Number(row.readOnly) || 0,
+      host: row.host || ""
+    };
+  });
+}
 
 // ---------------------------------------------------------------- 登录与系统管理
 
@@ -423,6 +440,7 @@ router.post("/rule-versions/batch-delete", async (ctx) => {
 });
 
 router.get("/rule-versions/:id/overview", async (ctx) => {
+  ctx.set("Cache-Control", "no-store");
   ctx.body = await ruleVersionOverview(ctx.params.id);
 });
 
@@ -567,12 +585,18 @@ router.post("/product-standard/group-sessions", async (ctx) => {
 router.get("/product-standard/group-sessions/:sessionId", async (ctx) => {
   const session = await getSession(ctx.params.sessionId);
   if (!session) ctx.throw(404, "没有这个会话");
+  if (!sessionOwnerMatches(session, String(ctx.get("x-rwa-user") || "").trim())) {
+    ctx.throw(403, "会话不属于当前账号");
+  }
   ctx.body = session;
 });
 
 router.get("/product-standard/group-sessions/:sessionId/messages", async (ctx) => {
   const session = await getSession(ctx.params.sessionId);
   if (!session) ctx.throw(404, "没有这个会话");
+  if (!sessionOwnerMatches(session, String(ctx.get("x-rwa-user") || "").trim())) {
+    ctx.throw(403, "会话不属于当前账号");
+  }
   ctx.body = { sessionId: session.sessionId, cursor: session.cursor, messages: await readSessionMessages(session.sessionId, ctx.query.after) };
 });
 
@@ -597,6 +621,9 @@ router.post("/product-standard/group-sessions/:sessionId/sync", async (ctx) => {
 router.post("/product-standard/group-sessions/:sessionId/close", async (ctx) => {
   const row = await readSession(ctx.params.sessionId);
   if (!row) ctx.throw(404, "没有这个会话");
+  if (!sessionOwnerMatches(row, String(ctx.get("x-rwa-user") || "").trim())) {
+    ctx.throw(403, "会话不属于当前账号");
+  }
   ctx.body = await closeSession(row.session_id);
 });
 
@@ -606,6 +633,17 @@ router.get("/product-standard/products", async (ctx) => {
 
 router.get("/product-standard/group-mappings", async (ctx) => {
   ctx.body = await productGroupMappings(String(ctx.query.version || ""));
+});
+
+router.post("/product-standard/products/:family/reset", async (ctx) => {
+  const body = ctx.request.body || {};
+  ctx.body = await resetProductConfig({
+    version: String(body.version || ""),
+    family: String(ctx.params.family || ""),
+    entryIndex: Number(body.entryIndex),
+    keepGroups: body.keepGroups !== false,
+    actor: actorOf(ctx)
+  });
 });
 
 function groupAssistRequest(context, body) {
@@ -640,6 +678,9 @@ function groupAssistRequest(context, body) {
     existingStandardFields: context.existingStandardFields,
     existingMappings: context.existingMappings,
     dictionaries: context.dictionaries,
+    dataStandards: context.dataStandards || [],
+    dataStandardIndex: context.dataStandardIndex || [],
+    contextVersion: context.contextVersion || {},
     messages: Array.isArray(body.messages) ? body.messages.slice(-20) : [],
     currentProposal: body.currentProposal || null,
     previousProposal: body.previousProposal || null,
@@ -683,21 +724,60 @@ router.post("/product-standard/assist/group", async (ctx) => {
       return;
     }
     if (action === "scope") {
+      // 调用方可能按单个暴露类型取范围，也可能取全部已选类型的并集。
+      // usedBy 只在请求范围内展示，避免把别的暴露类型的规则算到当前页签上。
+      const selectedCodes = new Set(
+        (Array.isArray(body.exposureClasses)
+          ? body.exposureClasses
+          : (context.exposureClasses || []).map((item) => item && item.code))
+          .map((code) => String(code || ""))
+          .filter(Boolean)
+      );
+      const usageForScope = (list) => (Array.isArray(list) ? list : [])
+        .filter((item) => (
+          !Array.isArray(item.classes)
+          || !item.classes.length
+          || item.classes.some((code) => selectedCodes.has(String(code)))
+        ))
+        .map((item) => ({
+          kind: item.kind || "",
+          ruleId: item.ruleId || "",
+          ruleLabel: item.ruleLabel || "",
+          path: item.path || "",
+          whenText: item.whenText || "",
+          note: item.note || "",
+          article: item.article || "",
+          classes: Array.isArray(item.classes) ? item.classes.slice() : [],
+          roles: Array.isArray(item.roles) ? item.roles.slice() : []
+        }));
       const fields = [];
       const seen = new Set();
       plan.forEach((group) => {
         (group.fields || []).forEach((field) => {
           if (!field || !field.name || seen.has(field.name)) return;
           seen.add(field.name);
+          const profile = field.profile || {};
+          const usedBy = usageForScope(field.usedBy);
           fields.push({
             name: field.name,
             label: field.label || field.name,
             group: group.id,
             groupLabel: group.label || group.id,
             groupOrder: group.order,
+            type: field.type || "string",
+            standardCode: field.standardCode || "",
+            options: Array.isArray(profile.options) ? profile.options : (field.options || []),
+            meaning: profile.definition || "",
+            note: profile.note || "",
+            missingPolicy: profile.missingPolicy || "",
+            dictionaryCode: profile.dictionaryCode || "",
+            unit: field.unit || "",
+            derivation: profile.derivation || null,
             required: field.required === true,
             systemCalc: field.systemCalc === true,
-            preparedInput: field.preparedInput === true
+            preparedInput: field.preparedInput === true,
+            usedBy,
+            usageKinds: Array.from(new Set(usedBy.map((item) => item.kind).filter(Boolean)))
           });
         });
       });
@@ -711,16 +791,52 @@ router.post("/product-standard/assist/group", async (ctx) => {
           group: field.group || (group && group.id) || "",
           groupLabel: (group && group.label) || field.group || "",
           groupOrder: group ? group.order : 999,
+          type: field.type || "string",
+          standardCode: "",
+          options: [],
+          meaning: "",
+          note: "",
+          missingPolicy: "",
+          dictionaryCode: "",
+          unit: "",
+          derivation: null,
           required: false,
           systemCalc: false,
-          externalInput: true
+          externalInput: true,
+          usedBy: [],
+          usageKinds: []
         });
       });
+      const byClass = {};
+      if (body.includeByClass === true) {
+        const namesByClass = context.scopeByClassNames || {};
+        Object.keys(namesByClass).forEach((code) => {
+          const names = new Set(namesByClass[code] || []);
+          const classFields = fields
+            .filter((field) => names.has(field.name))
+            .map((field) => {
+              const usedBy = (field.usedBy || []).filter((item) => (
+                !Array.isArray(item.classes) || !item.classes.length || item.classes.includes(code)
+              ));
+              return Object.assign({}, field, {
+                usedBy,
+                usageKinds: Array.from(new Set(usedBy.map((item) => item.kind).filter(Boolean)))
+              });
+            });
+          byClass[code] = {
+            fields: classFields,
+            requiredFields: classFields
+              .filter((field) => field.required && !field.systemCalc && !field.externalInput)
+              .map((field) => field.name)
+          };
+        });
+      }
       ctx.body = {
         stage: "scope",
         fields,
         fieldNames: fields.map((field) => field.name),
-        requiredFields: fields.filter((field) => field.required && !field.systemCalc && !field.externalInput).map((field) => field.name)
+        requiredFields: fields.filter((field) => field.required && !field.systemCalc && !field.externalInput).map((field) => field.name),
+        ...(body.includeByClass === true ? { byClass } : {})
       };
       return;
     }
@@ -805,6 +921,13 @@ router.get("/product-standard/group-proposals/:proposalId", async (ctx) => {
     conflicts: json(row.conflicts_json),
     createdAt: row.created_at
   };
+});
+
+router.post("/product-standard/group-proposals/:proposalId/status", async (ctx) => {
+  ctx.body = await updateGroupProposalStatus(ctx.params.proposalId, {
+    ...(ctx.request.body || {}),
+    actor: actorOf(ctx)
+  });
 });
 
 router.get("/product-standard/group-constraints", async (ctx) => {
@@ -1347,6 +1470,30 @@ router.post("/batches", async (ctx) => {
 
 router.get("/measure", async (ctx) => {
   ctx.body = await measureDemo();
+});
+
+router.get("/measure/product-catalog", async (ctx) => {
+  ctx.body = await measureProductCatalog({
+    version: String(ctx.query.version || ""),
+    jurisdiction: String(ctx.query.jurisdiction || ""),
+    snapshotId: String(ctx.query.snapshotId || "")
+  });
+});
+
+router.get("/measure/template.xlsx", async (ctx) => {
+  const file = await measureTemplateDownload({
+    version: String(ctx.query.version || ""),
+    jurisdiction: String(ctx.query.jurisdiction || ""),
+    snapshotId: String(ctx.query.snapshotId || ""),
+    products: String(ctx.query.products || "").split(",").map((item) => item.trim()).filter(Boolean)
+  });
+  ctx.set("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  ctx.set("content-disposition", "attachment; filename*=UTF-8''" + encodeURIComponent(file.filename));
+  ctx.body = file.buffer;
+});
+
+router.get("/measure/import-batches/:id", async (ctx) => {
+  ctx.body = await readMeasureImportBatch(ctx.params.id);
 });
 
 router.get("/rwa-tasks/readiness", async (ctx) => {

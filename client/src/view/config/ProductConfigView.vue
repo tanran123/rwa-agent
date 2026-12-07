@@ -437,10 +437,18 @@ onBeforeRouteLeave(async () => {
     />
   </div>
 
-  <div v-if="registry" class="section-tabs" style="margin-bottom: 12px">
-    <button type="button" class="section-tab active" @click="jsonMode = false">产品管理</button>
+  <p v-if="notice.text" class="notice" :class="notice.kind">{{ notice.text }}</p>
+  <p v-if="readOnly" class="notice warn">当前版本已发布，产品配置只读；要修改请先到监管规则维护工作台撤回发布。</p>
+
+  <div v-if="registry" class="pr-hero">
+    <div>
+      <h2>产品管理 <span class="pr-total">{{ filteredCards.length }} / {{ productCards.length }}</span></h2>
+      <p class="pr-stats-line">
+        共 {{ productCards.length }} 个产品，已注册 {{ cardSummary.registered }}，配置中 {{ cardSummary.configuring }}，配置异常 {{ cardSummary.error }}，Mapping 平均完成率 {{ cardSummary.mappingAvg }}%
+      </p>
+    </div>
     <span class="spacer"></span>
-    <span v-if="readOnly" class="tag warn">已发布 · 只读</span>
+    <span v-if="readOnly" class="tag warn">已发布，只读</span>
     <button type="button" class="btn sm" @click="jsonMode = !jsonMode">{{ jsonMode ? "结构化编辑" : "JSON 原文" }}</button>
     <button type="button" class="btn sm" :disabled="saving" @click="validateCurrent">校验</button>
     <button
@@ -449,10 +457,8 @@ onBeforeRouteLeave(async () => {
       :disabled="saving || jsonMode || readOnly || !dirty"
       @click="saveRegistry()"
     >保存</button>
+    <button v-if="!jsonMode" type="button" class="btn primary" :disabled="readOnly" @click="openWizardNew">＋ 新建产品</button>
   </div>
-
-  <p v-if="notice.text" class="notice" :class="notice.kind">{{ notice.text }}</p>
-  <p v-if="readOnly" class="notice warn">当前版本已发布，产品配置只读；要修改请先到监管规则维护工作台撤回发布。</p>
 
   <AsyncView ref="view" :load="loadAll">
     <template #default>
@@ -478,19 +484,6 @@ onBeforeRouteLeave(async () => {
             @notify="say($event, 'info')"
           />
           <template v-else>
-            <div class="pr-hero">
-              <div>
-                <h2>产品管理 <span class="pr-total">{{ filteredCards.length }} / {{ productCards.length }}</span></h2>
-                <p class="pr-stats-line">
-                  全部产品 {{ productCards.length }} 个 · 已注册 {{ cardSummary.registered }} ·
-                  配置中 {{ cardSummary.configuring }} · 配置异常 {{ cardSummary.error }} ·
-                  Mapping 平均完成率 {{ cardSummary.mappingAvg }}% · 当前第 {{ page }}/{{ pageCount }} 页
-                </p>
-              </div>
-              <span class="spacer"></span>
-              <button type="button" class="btn primary" :disabled="readOnly" @click="openWizardNew">＋ 新建产品</button>
-            </div>
-
             <div class="pr-toolbar">
               <input v-model="cardSearch" class="pr-search" type="search" placeholder="搜索产品名称 / 编码 / 产品代码" />
               <select v-model="cardStatus">
@@ -569,7 +562,7 @@ onBeforeRouteLeave(async () => {
                     </div>
                   </header>
 
-                  <div class="pr-code mono" :title="card.code + ' · ' + card.mappingName + ' v' + card.mappingVersion">{{ card.code }}<template v-if="card.mappingShort"> · {{ card.mappingShort }}</template> v{{ card.mappingVersion }}</div>
+                  <div class="pr-code mono" :title="card.code + ' · ' + card.mappingName + ' v' + card.mappingVersion">{{ card.code }}<template v-if="card.mappingShort"> / {{ card.mappingShort }}</template> v{{ card.mappingVersion }}</div>
 
                   <div class="pr-metrics">
                     <div><b>{{ card.fieldCount }}</b><span>标准字段</span></div>

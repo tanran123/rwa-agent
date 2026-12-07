@@ -1,0 +1,66 @@
+/* 功能页共用层：与「监管规则配置管理」「维护工作台」同一套视觉语言。
+   只调整共用原语的排版、密度和分隔，不改页面结构。 */
+:root {
+  --pg-serif: "Songti SC", "Songti TC", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", serif;
+  --pg-seal: #b4432f;
+  --pg-line: #eef2f6;
+  --pg-head: #6f7b87;
+}
+
+/* 面板 */
+#auditBody .panel { border-radius: 14px; }
+#auditBody .panel-head { padding: 14px 18px; }
+#auditBody .panel-head h3 { font-size: 15px; letter-spacing: -.015em; }
+#auditBody .panel-head .sub { font-size: 11.5px; color: var(--muted); }
+#auditBody .panel-body { padding: 16px 18px; }
+
+/* 表格：表头更清楚，行更紧，悬停用同一档浅绿 */
+#auditBody table.tbl { font-size: 13px; }
+#auditBody table.tbl th,
+#auditBody table.tbl.compact th {
+  padding: 9px 12px; font-size: 11.5px; font-weight: 600;
+  color: var(--pg-head); background: #fcfdfd;
+  border-bottom: 1px solid var(--border);
+}
+#auditBody table.tbl td,
+#auditBody table.tbl.compact td {
+  padding: 9px 12px; line-height: 1.5;
+  border-bottom: 1px solid var(--pg-line);
+}
+#auditBody table.tbl tbody tr:last-child td { border-bottom: 0; }
+#auditBody table.tbl tbody tr:hover { background: #f8fbf9; }
+#auditBody table.tbl tbody tr.sel { background: var(--accent-soft); }
+#auditBody table.tbl tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* 空态 */
+#auditBody td.pg-empty {
+  padding: 42px 18px; text-align: center;
+  font-size: 12.5px; color: var(--muted);
+}
+
+/* 版本条上的版本号、条款号这类法定编号用宋体；技术 ID 继续用等宽 */
+#auditBody .pg-code {
+  font-family: var(--pg-serif); font-size: 14.5px; font-weight: 400;
+  letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  color: #14201b;
+}
+#auditBody .pg-code-sm {
+  font-family: var(--pg-serif); font-size: 12.5px; font-weight: 400;
+  letter-spacing: .01em; font-variant-numeric: tabular-nums;
+}
+
+/* 面板头里的搜索框：覆盖 #auditBody input[type=search] 的通栏宽度 */
+#auditBody .panel-head input.pg-search {
+  width: 260px; height: 30px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; font-size: 12.5px; color: var(--text);
+}
+#auditBody .panel-head input.pg-search:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26, 95, 74, .12);
+}
+
+/* 版本切换条：字号从 11.5 提到 12，点击区更大 */
+#auditBody .version-nav { padding: 4px 8px; }
+#auditBody .version-nav .vn-label { font-size: 10.5px; }
+#auditBody .version-nav button { font-size: 12px; padding: 4px 8px; }

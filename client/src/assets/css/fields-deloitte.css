@@ -1,0 +1,93 @@
+/* 「标准字段与映射」全屏工作区：沿用德勤主题，并补齐这一页自己的旧绿色/藏青强调色。
+   只作用于 .pws-shell-fields 及其抽屉/弹窗，不影响其他页面。 */
+
+/* 全屏工作区的 flex 高度链：让左右栏和助手面板受 shell 高度约束 */
+.pws-shell-fields .rc-shell-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pws-shell-fields .pws-module-unified {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pws-shell-fields .rc-shell.fm-shell { min-height: 0; }
+
+/* 字体：显式使用德勤主题的字体栈 */
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) {
+  font-family: var(--font);
+}
+
+/* 左栏选中态、计数、折叠按钮：旧藏青/青绿 -> 德勤深绿 */
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-all-targets.active {
+  background: #3f5c00;
+  border-color: #3f5c00;
+  color: #fff;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-all-targets.active b { color: #fff; }
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-all-targets b,
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-side-count b,
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-pane-btn b,
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-companion-tabs b { color: #4e7300; }
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-group-head.active { background: #f1f8e4; }
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-field-row.active { background: #f1f8e4; }
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-field-row:hover { background: #f7fbf0; }
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-side-toggle:hover {
+  color: #4e7300;
+  border-color: #cfe4a2;
+  background: #f1f8e4;
+}
+
+/* 工具栏视图切换、右侧面板标签 */
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-view-toggle {
+  border-radius: 4px;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-view-toggle button.active {
+  background: #f1f8e4;
+  color: #4e7300;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-pane-btn.active {
+  border-color: #cfe4a2;
+  background: #f1f8e4;
+  color: #4e7300;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-companion-tabs {
+  background: #f2f2f2;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-companion-tabs button.active {
+  color: #1a1a1a;
+}
+
+/* 智能助手的状态与采纳按钮：旧青绿/蓝 -> 德勤绿 */
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .pgh-status.ok .pgh-dot,
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .pgh-status.busy .pgh-dot {
+  background: #557a00;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .pgh-status.busy {
+  background: #f1f8e4;
+  color: #4e7300;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .matl-status.running {
+  background: #f1f8e4;
+  color: #4e7300;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .map-adopt-all {
+  border-color: #557a00;
+  background: #557a00;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .map-adopt-all:hover:not(:disabled) {
+  background: #466600;
+}
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .map-adopt-dismiss:hover,
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .pgcv-cancel {
+  color: #4e7300;
+}
+
+/* 德勤风格的表头与聚焦 */
+:is(#auditBody .pws-shell-fields, body:has(.pws-shell-fields) .drawer, body:has(.pws-shell-fields) .modal) .fm-search:focus {
+  border-color: #557a00;
+  box-shadow: 0 0 0 2px rgba(134, 188, 37, .18);
+}

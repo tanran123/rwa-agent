@@ -1,6 +1,6 @@
 import { query } from "./db.js";
 import { resolveVersionRef } from "./ruleVersion.js";
-import { assertRevision, assertVersionWritable, recordRevision } from "./configAudit.js";
+import { assertAffected, assertRevision, assertVersionWritable, recordRevision } from "./configAudit.js";
 import { clearExposureCache } from "./exposureCache.js";
 
 const PARAM_SQL = "SELECT * FROM rule_parameter_table";
@@ -103,8 +103,8 @@ export async function saveParameterTable(id, body, actor = "") {
   body.rows.forEach((row, index) => {
     if (!Array.isArray(row) || row.length !== width) bad("第 " + (index + 1) + " 行列数与表头不一致");
   });
-  await query(
-    "UPDATE rule_parameter_table SET columns_json = ?, rows_json = ?, title = ?, purpose = ?, note = ?, revision = revision + 1, updated_at = ? WHERE id = ?",
+  const updated = await query(
+    "UPDATE rule_parameter_table SET columns_json = ?, rows_json = ?, title = ?, purpose = ?, note = ?, revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ?",
     [
       JSON.stringify(body.columns),
       JSON.stringify(body.rows),
@@ -112,9 +112,11 @@ export async function saveParameterTable(id, body, actor = "") {
       String(body.purpose || rows[0].purpose),
       String(body.note == null ? rows[0].note : body.note),
       stamp(),
-      id
+      id,
+      rows[0].revision
     ]
   );
+  assertAffected(updated, "参数表「" + rows[0].title + "」已被其他人修改，请刷新后再保存");
   clearExposureCache(rows[0].rule_version_id || "");
   await recordRevision({
     ruleVersionId: rows[0].rule_version_id || "", objectType: "rule_parameter_table",
@@ -168,8 +170,8 @@ export async function saveReferenceList(id, body, actor = "") {
   body.rows.forEach((row, index) => {
     if (!Array.isArray(row) || row.length !== width) bad("第 " + (index + 1) + " 行列数与表头不一致");
   });
-  await query(
-    "UPDATE rule_list SET columns_json = ?, rows_json = ?, title = ?, list_type = ?, note = ?, revision = revision + 1, updated_at = ? WHERE id = ?",
+  const updated = await query(
+    "UPDATE rule_list SET columns_json = ?, rows_json = ?, title = ?, list_type = ?, note = ?, revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ?",
     [
       JSON.stringify(body.columns),
       JSON.stringify(body.rows),
@@ -177,9 +179,11 @@ export async function saveReferenceList(id, body, actor = "") {
       String(body.listType || rows[0].list_type),
       String(body.note == null ? rows[0].note : body.note),
       stamp(),
-      id
+      id,
+      rows[0].revision
     ]
   );
+  assertAffected(updated, "监管名单「" + rows[0].title + "」已被其他人修改，请刷新后再保存");
   clearExposureCache(rows[0].rule_version_id || "");
   await recordRevision({
     ruleVersionId: rows[0].rule_version_id || "", objectType: "rule_list",

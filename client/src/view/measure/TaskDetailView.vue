@@ -134,40 +134,22 @@ async function openHqla(data, sub) {
       <div class="panel">
         <div class="panel-head">
           <h3>主任务信息</h3>
-          <span class="sub">{{ data.id }}</span>
+          <span class="sub">任务编号 {{ data.id }}</span>
           <span class="spacer"></span>
           <button type="button" class="btn sm" @click="router.push('/tasks')">返回任务清单</button>
         </div>
-        <div class="panel-body">
-          <div class="grid c4">
-            <div class="field">
-              <label>主任务名称</label>
-              <div>{{ data.name }}</div>
-            </div>
-            <div class="field">
-              <label>监管规则版本</label>
-              <div class="mono">{{ data.version }}</div>
-            </div>
-            <div class="field">
-              <label>机构</label>
-              <div>{{ data.institution }}</div>
-            </div>
-            <div class="field">
-              <label>司法管辖区</label>
-              <div>{{ data.jurisdiction }}</div>
-            </div>
-            <div class="field">
-              <label>计量基准日</label>
-              <div>{{ data.baseDate }}</div>
-            </div>
-            <div class="field">
-              <label>状态</label>
-              <div>
-                <span class="tag" :class="(TASK_STATUS[data.status] || {}).tone || 'muted'">
-                  {{ (TASK_STATUS[data.status] || {}).label || data.status }}
-                </span>
-              </div>
-            </div>
+        <div class="panel-body td-summary">
+          <div class="td-title">
+            <strong>{{ data.name }}</strong>
+            <span class="tag" :class="(TASK_STATUS[data.status] || {}).tone || 'muted'">
+              {{ (TASK_STATUS[data.status] || {}).label || data.status }}
+            </span>
+          </div>
+          <div class="td-meta">
+            <span>监管规则版本 <b class="pg-code-sm">{{ data.version }}</b></span>
+            <span>机构 <b>{{ data.institution }}</b></span>
+            <span>司法管辖区 <b>{{ data.jurisdiction }}</b></span>
+            <span>计量基准日 <b>{{ data.baseDate }}</b></span>
           </div>
         </div>
       </div>
@@ -212,7 +194,7 @@ async function openHqla(data, sub) {
                   <template v-if="module.key === 'liquidity'">
                     <td style="min-width: 130px">
                       <div class="lq-progress">
-                        <div class="lq-progress-bar"><i :style="{ width: (sub.progress || 0) + '%' }"></i></div>
+                        <div class="lq-progress-bar" :class="{ ok: (sub.progress || 0) >= 100 }"><i :style="{ width: (sub.progress || 0) + '%' }"></i></div>
                         <span>{{ sub.progress || 0 }}%</span>
                       </div>
                     </td>
@@ -277,8 +259,15 @@ async function openHqla(data, sub) {
 
 <style scoped>
 .task-detail-page { padding-bottom: 110px; }
+.td-summary { display: grid; gap: 10px; }
+.td-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.td-title strong { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+.td-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); }
+.td-meta span + span { padding-left: 18px; border-left: 1px solid var(--border); }
+.td-meta b { font-weight: 600; color: var(--text); }
 .lq-progress { display: flex; align-items: center; gap: 6px; }
-.lq-progress-bar { flex: 1; min-width: 70px; height: 6px; background: #eef2ff; border-radius: 5px; overflow: hidden; }
+.lq-progress-bar { flex: 1; min-width: 70px; height: 6px; background: #eef2f6; border-radius: 5px; overflow: hidden; }
 .lq-progress-bar i { display: block; height: 100%; background: #f59e0b; }
+.lq-progress-bar.ok i { background: #047857; }
 .lq-progress span { font-size: 10.5px; color: #b45309; min-width: 30px; text-align: right; }
 </style>

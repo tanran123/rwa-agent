@@ -39,6 +39,17 @@ export async function latestConfigRevision(ruleVersionId, objectType, objectKey 
   return Number(rows[0] && rows[0].revision) || 0;
 }
 
+export function conflict(message) {
+  const err = new Error(message);
+  err.status = 409;
+  return err;
+}
+
+/** 条件 UPDATE 必须命中且只命中一行；否则说明 baseRevision 已经过期。 */
+export function assertAffected(result, message) {
+  if (!result || Number(result.affectedRows) !== 1) throw conflict(message);
+}
+
 export function assertRevision(current, expected, label) {
   if (expected == null || expected === "") return;
   if (Number(expected) !== Number(current)) {

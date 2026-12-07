@@ -14,9 +14,7 @@ from pathlib import Path
 
 from langgraph.checkpoint.memory import InMemorySaver
 
-from agent.core.paths import REPO
-
-RUNTIME = REPO / "output" / "runtime"
+from agent.core.paths import RUNTIME
 CALCULATION = ("rwa", "calculation")
 LATEST = "latest"
 

@@ -206,15 +206,14 @@ async function removeMo(rows) {
   <p v-if="batch.state.text" class="notice" :class="batch.state.kind">{{ batch.state.text }}</p>
   <AsyncView ref="view" :load="fetchWeights">
     <template #default="{ data }">
-      <div class="inline-fields" style="margin-bottom: 12px">
-        <select v-model="klass">
-          <option value="">全部大类</option>
-          <option v-for="name in [...new Set(data.rules.map((row) => row.cls))]" :key="name" :value="name">{{ name }}</option>
-        </select>
-      </div>
       <div class="panel" style="margin-bottom: 12px">
         <div class="panel-head">
           <h3>权重规则</h3>
+          <span class="sub">{{ shownRules(data).length }} 条</span>
+          <select v-model="klass" class="weights-filter" aria-label="大类">
+            <option value="">全部大类</option>
+            <option v-for="name in [...new Set(data.rules.map((row) => row.cls))]" :key="name" :value="name">{{ name }}</option>
+          </select>
           <span class="spacer"></span>
           <button type="button" class="btn sm danger" :disabled="!rulePick.visibleIds(shownRules(data)).length" @click="removeRules(shownRules(data))">删除所选</button>
           <button type="button" class="btn sm primary" @click="create('rule')">新建</button>
@@ -366,3 +365,11 @@ async function removeMo(rows) {
     </template>
   </RuleForm>
 </template>
+
+<style scoped>
+#auditBody .weights-filter {
+  width: 132px; height: 28px; padding: 2px 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; font-size: 12px; color: var(--text);
+}
+</style>

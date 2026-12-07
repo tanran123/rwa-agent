@@ -177,7 +177,8 @@ export async function readRwaTaskReadiness(version, jurisdiction = "") {
   const versionId = await resolveVersionRef(ruleVersion, jurisdiction);
   const versionRows = versionId ? await query("SELECT * FROM rule_version WHERE id = ?", [versionId]) : [];
   const versionRow = versionRows[0] || null;
-  const published = !!versionRow && versionRow.status === "published";
+  const versionStatus = String((versionRow && versionRow.status) || "").toLowerCase();
+  const published = versionStatus === "published";
   const snapshot = versionId ? await latestPublishedSnapshot(versionId) : null;
   const [products, docs, ead, crm, paramRows, listRows] = await Promise.all([
     configProducts(ruleVersion),
@@ -222,7 +223,7 @@ export async function readRwaTaskReadiness(version, jurisdiction = "") {
   const referenceListCount = Number((listRows[0] && listRows[0].n) || 0);
   const issues = [];
   if (!published) {
-    issues.push("监管规则版本未发布" + (versionRow ? "（当前状态：" + versionRow.status + "）" : ""));
+    issues.push("监管规则版本未发布" + (versionRow ? "（当前状态：" + (versionStatus || versionRow.status) + "）" : ""));
   }
   if (!snapshot) issues.push("该版本还没有发布正式配置快照，不能创建正式任务");
   if (!docs.registry) issues.push("该版本还没有产品注册");

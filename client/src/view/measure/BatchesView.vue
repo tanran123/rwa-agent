@@ -26,10 +26,13 @@ const load = async () => {
           <table class="tbl compact">
             <thead><tr><th>批次名称</th><th>机构</th><th>版本</th><th>基准日</th><th>导入</th><th>成功</th><th>异常</th><th>EAD</th><th>RWA</th><th>状态</th></tr></thead>
             <tbody>
+              <tr v-if="!data.length">
+                <td colspan="10" class="pg-empty">当前版本还没有计量批次。发起一次计量后，批次会归档到这里。</td>
+              </tr>
               <tr v-for="row in data" :key="row.id" class="clickable" @click="router.push('/results?batch=' + row.id)">
                 <td>{{ row.name }}</td>
                 <td>{{ row.institution }}</td>
-                <td>{{ row.version }}</td>
+                <td class="pg-code-sm">{{ row.version }}</td>
                 <td>{{ row.baseDate }}</td>
                 <td class="num">{{ row.imported }}</td>
                 <td class="num">{{ row.success }}</td>

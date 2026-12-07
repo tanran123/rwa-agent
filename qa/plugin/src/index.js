@@ -32,12 +32,16 @@ import { createProposal, listProposals } from './proposals.mjs'
 import { runAssetGovernance } from './services/governance/asset-governance-agent.mjs'
 import { createCandidateBaseline } from './services/governance/baseline-service.mjs'
 import { rememberCwd } from './runtime-context.mjs'
+import { aiGenerate, aiSelection } from './services/ai/ai-adapter.mjs'
+import { createTestBatch } from './services/assistant/test-batch-service.mjs'
+import { appKnowledge } from './services/knowledge/app-knowledge.mjs'
+import { attachAiResult, buildAiPlanPrompt } from './services/ai/test-task-service.mjs'
 import { createScanScheduler, readScanConfig } from './services/workflow/scan-scheduler.mjs'
 
 export const name = 'rwa-qa-manager'
-export const inject = ['tools', 'workingDirectory', 'workspaceRegistry']
+export const inject = ['tools', 'workingDirectory', 'workspaceRegistry', 'llm', 'agentDefaultModel']
 
-const VERSION = '0.7.0-p1.13'
+const VERSION = '0.7.0-p1.16'
 
 const jsonOutput = {
   schema: { type: 'json' },
@@ -129,6 +133,105 @@ export function apply(ctx) {
     output: textOutput,
     async execute() {
       return 'rwa_qa_ping ok (rwa-qa-manager ' + VERSION + ')'
+    },
+  })
+
+  register(ctx, {
+    name: 'rwa_qa_ai_probe',
+    description: 'Probe the DSH internal LLM adapter used by the QA platform. Tests several call shapes and returns events/finish/usage. No external service.',
+    parameters: {},
+    output: jsonOutput,
+    async execute(_args, exec) {
+      const selection = aiSelection(ctx)
+      const sessionId = exec?.agent?.session?.id || exec?.agent?.sessionId || 'rwa-qa-manager'
+      if (!selection || !selection.provider || !selection.model) {
+        return { ok: false, error: 'DSH 默认模型未配置', selection: selection || null, sessionId }
+      }
+      const prompt = 'Reply with exactly: OK'
+      const message = { role: 'user', content: [{ type: 'text', text: prompt }] }
+      async function run(label, extra = {}) {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 30000)
+        let text = ''
+        const chunks = []
+        try {
+          for await (const chunk of ctx.llm.stream({
+            provider: selection.provider,
+            model: selection.model,
+            messages: [message],
+            maxTokens: 500,
+            sessionId,
+            ...extra,
+            signal: controller.signal,
+          })) {
+            if (!chunk) continue
+            chunks.push(chunk)
+            if (chunk.type === 'text-delta') text += chunk.text || ''
+            if (chunk.type === 'block-end' && chunk.block && chunk.block.type === 'text') text += chunk.block.text || ''
+          }
+        } catch (error) {
+          return { label, error: error.message || String(error), events: chunks.map((item) => item.type) }
+        } finally {
+          clearTimeout(timer)
+        }
+        const finish = chunks.find((item) => item.type === 'finish')
+        const usage = chunks.find((item) => item.type === 'usage')
+        return {
+          label,
+          text: text.trim(),
+          events: chunks.map((item) => item.type),
+          finish: finish ? { reason: finish.reason } : null,
+          usage: usage ? usage.usage : null,
+        }
+      }
+      const variants = [
+        await run('default', { system: 'You are a health check. Reply with exactly: OK' }),
+        await run('no-system'),
+        await run('no-max-tokens', { system: 'You are a health check. Reply with exactly: OK', maxTokens: undefined }),
+        await run('purpose-chat', { system: 'You are a health check. Reply with exactly: OK', purpose: 'chat' }),
+      ]
+      return { ok: variants.some((item) => item.text.toUpperCase().includes('OK')), selection, sessionId, variants }
+    },
+  })
+
+  register(ctx, {
+    name: 'rwa_qa_ai_test_create',
+    description: 'Create an AI test task for a module using the DSH internal model for the task explanation and the existing deterministic batch planner. Does not execute or approve.',
+    parameters: {
+      module: pStr('Module id, default M01.'),
+      mode: pStr('FORMAL_BATCH or DAILY_BATCH; default FORMAL_BATCH.'),
+      prompt: pStr('Optional natural-language test goal.'),
+    },
+    output: jsonOutput,
+    async execute(args, exec) {
+      const module = String(args.module || 'M01')
+      const mode = String(args.mode || 'FORMAL_BATCH')
+      const prompt = String(args.prompt || '')
+      const created = await writeStore(ctx, exec, (store) => {
+        const batch = createTestBatch(store, { module, mode, prompt })
+        batch.knowledge = appKnowledge(store, module)
+        return { batch }
+      }, { action: 'create_ai_task' })
+      let result = null
+      let error = ''
+      try {
+        result = await aiGenerate(ctx, {
+          system: '你是 RWA 银行监管计量系统的测试规划助手。不要改变计划，不要声称已经执行测试，不要编造事实。',
+          prompt: buildAiPlanPrompt(created.batch, created.batch.knowledge),
+          maxTokens: 700,
+          sessionId: exec?.agent?.session?.id || 'rwa-qa-manager',
+        })
+      } catch (err) {
+        error = err instanceof Error ? err.message : String(err)
+      }
+      const updated = await writeStore(ctx, exec, (store) => {
+        const batch = (store.testRequests || []).find((item) => item.requestId === created.batch.requestId)
+        if (!batch) throw new QaError('QA_TEST_BATCH_NOT_FOUND', '测试任务不存在')
+        attachAiResult(batch, result, prompt)
+        if (error) batch.ai.error = error
+        return { batch }
+      }, { action: 'attach_ai_plan' })
+      return updated
     },
   })
 

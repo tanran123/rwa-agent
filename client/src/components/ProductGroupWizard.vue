@@ -1586,6 +1586,7 @@ function hasMappableTargets(group) {
 function toggleBulk() {
   if (bulkRunning.value) {
     bulkStop.value = true;
+    if (controller) controller.abort();
     return;
   }
   generateAll();
@@ -1625,7 +1626,7 @@ async function generateAll() {
       skipped.push(group.label);
       continue;
     }
-    await runGeneration("propose", { preserve: true });
+    await runWorkflow("生成本组建议", { intentMode: "action", intentHint: "propose", bulk: true });
     if (error.value) {
       failed.push(group.label);
       error.value = "";
@@ -1712,8 +1713,43 @@ function handleWorkflowEvents(handlers, alive = () => true, onIntent = null) {
   };
 }
 
+function storeBackgroundResult(groupId, result) {
+  if (!groupId || !result) return;
+  const group = plan.value.find((item) => item.id === groupId);
+  const label = group ? group.label : groupId;
+  if (result.proposal) {
+    const proposalData = result.proposal;
+    const provided = normalizeSelection(result.selection);
+    proposals.value = { ...proposals.value, [groupId]: proposalData };
+    proposalTimes.value = { ...proposalTimes.value, [groupId]: Date.now() };
+    proposalFindings.value = { ...proposalFindings.value, [groupId]: (result.reviewFindings || []).slice() };
+    proposalConflicts.value = { ...proposalConflicts.value, [groupId]: (result.conflicts || []).slice() };
+    selections.value = {
+      ...selections.value,
+      [groupId]: provided || {
+        decisions: (proposalData.decisions || []).filter((item) => item.decisionType !== "missing").map((item) => item.targetField),
+        fields: (proposalData.standardFields || []).map((item) => item.name),
+        mappings: (proposalData.mappings || []).map((item) => item.targetField),
+        dictionaries: (proposalData.newDictionaries || []).map((item) => item.dict_code)
+      }
+    };
+    confirmations.value = { ...confirmations.value, [groupId]: [] };
+    statuses.value = { ...statuses.value, [groupId]: "proposal_ready" };
+  }
+  const message = String(result.message || (result.proposal && result.proposal.message) || "").trim();
+  if (message) {
+    messages.value = messages.value.concat([{
+      role: "assistant",
+      text: message,
+      groupId,
+      groupLabel: label,
+      at: Date.now()
+    }]);
+  }
+}
+
 async function runWorkflow(text, options = {}) {
-  if (!current.value || props.readOnly || loading.value || bulkRunning.value) return;
+  if (!current.value || props.readOnly || loading.value || (bulkRunning.value && !options.bulk)) return;
   const groupId = current.value.id;
   await ensureGroupSession(groupId);
   if (!current.value || current.value.id !== groupId) return;
@@ -1759,7 +1795,11 @@ async function runWorkflow(text, options = {}) {
       },
       result(result) {
         if (!result) return;
-        if (!current.value || current.value.id !== id) return;
+        if (!current.value || current.value.id !== id) {
+          // 用户在等待期间切到了其它分组：结果仍要写回原分组，切回来时不能丢。
+          storeBackgroundResult(id, result);
+          return;
+        }
         workflowIntent.value = result.intent ? { type: result.intent, confidence: result.confidence, plan: result.plan } : workflowIntent.value;
         workflowPlan.value = result.plan || workflowPlan.value;
         workflowFindings.value = result.reviewFindings || workflowFindings.value;
@@ -1813,15 +1853,9 @@ async function runWorkflow(text, options = {}) {
       progress.value = { ...progress.value, active: !isAnswer };
     }), controller.signal);
     if (!alive()) return;
-    // 工作流偶发模型 JSON 解析失败时，回退到旧的流式接口重试一次。
+    // 工作流已是唯一处理路径；模型 JSON 异常时提示重试，不再回退到旧的流式接口。
     if (!answering.value && !options.resume && error.value && /Expecting|delimiter|JSON|模型没有返回/.test(error.value)) {
-      loading.value = false;
-      error.value = "";
-      await runGeneration(String(options.fallbackAction || "refine"), { preserve: !options.reset });
-      if (error.value) {
-        error.value = "模型返回格式异常，未能生成调整方案。请重试，或直接在表格里逐字段调整。";
-      }
-      return;
+      error.value = "模型返回格式异常，未能生成调整方案。请重试，或直接在表格里逐字段调整。";
     }
   } catch (err) {
     if (!alive()) return;

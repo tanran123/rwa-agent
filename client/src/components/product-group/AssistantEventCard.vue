@@ -61,6 +61,10 @@ const stageFootText = computed(() => {
 });
 
 const stats = computed(() => props.event.stats || []);
+const relatedFields = computed(() => {
+  const related = props.event.related || {};
+  return Array.isArray(related.targetFields) ? related.targetFields.filter(Boolean) : [];
+});
 
 const diffGroups = computed(() => {
   const diff = props.event.diff || {};
@@ -224,7 +228,8 @@ function toggleRow(target) {
           <div class="pec-dec-sub">
             <span>{{ row.mapping }}</span>
             <span v-if="row.dictionary"> · 字典 {{ row.dictionary }}</span>
-            <span v-if="row.confidence < 0.7" class="pec-warn"> · 低置信 {{ Math.round(row.confidence * 100) }}%</span>
+            <span v-if="row.blocked" class="pec-warn"> · 存在阻断，不能直接采纳</span>
+            <span v-else-if="row.confidence < 0.7" class="pec-warn"> · 低置信 {{ Math.round(row.confidence * 100) }}%</span>
           </div>
           <div v-if="expandedRow === row.targetField" class="pec-dec-detail">
             <p v-if="row.targetLabel">目标：{{ row.targetLabel }}</p>
@@ -372,6 +377,17 @@ function toggleRow(target) {
       </div>
       <div v-if="event.text" class="pec-rich" v-html="html"></div>
     </template>
+
+    <div v-if="relatedFields.length" class="pec-related">
+      <span>关联字段</span>
+      <button
+        v-for="field in relatedFields"
+        :key="field"
+        type="button"
+        class="pec-related-chip mono"
+        @click="action('locate-field', { targetField: field })"
+      >{{ field }}</button>
+    </div>
   </div>
 </template>
 
@@ -484,4 +500,8 @@ function toggleRow(target) {
 .pec-rich :deep(.md-table th), .pec-rich :deep(.md-table td) { padding: 3px 6px; border: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
 .pec-rich :deep(.md-table th) { background: #f8fafc; color: #475569; }
 .pec-rich :deep(hr) { margin: 6px 0; border: 0; border-top: 1px solid #e2e8f0; }
+.pec-related { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; padding-top: 4px; border-top: 1px dashed #eef2f7; }
+.pec-related > span { color: #94a3b8; font-size: 8.5px; }
+.pec-related-chip { padding: 0 5px; border: 1px solid #dbe7e1; border-radius: 4px; background: #f7fbf9; color: #14533e; font-size: 8.5px; line-height: 16px; cursor: pointer; }
+.pec-related-chip:hover { background: #ebf5f1; }
 </style>

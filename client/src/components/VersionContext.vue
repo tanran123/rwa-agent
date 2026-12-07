@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useContext } from "@/composables/useContext";
 import { CAPITAL_LINKS, LIQUIDITY_LINKS, ruleLinkActive } from "@/utils/ruleLinks";
-import { configStatusLabel } from "@/utils/versionText";
+import { configStatusLabel, effectiveConfigStatus } from "@/utils/versionText";
 
 const props = defineProps({
   version: { type: Object, default: null },
@@ -24,6 +24,12 @@ const labels = { draft: "草稿", published: "已发布", superseded: "已被取
 const tones = { draft: "muted", published: "ok", superseded: "muted", disabled: "danger" };
 
 const shown = computed(() => props.version || currentVersion.value);
+const configStatusText = computed(() => configStatusLabel(effectiveConfigStatus(shown.value)));
+/** 配置状态和版本状态同义时不重复显示，避免一屏两个「已发布」。 */
+const showConfig = computed(() => {
+  const text = configStatusText.value;
+  return !!text && text !== "—" && text !== (labels[shown.value.status] || shown.value.status);
+});
 
 function openWorkbench() {
   if (!shown.value) return;
@@ -67,9 +73,9 @@ function active(path) {
             <span>适用机构</span>
             <b>{{ shown.institution || "未指定" }}</b>
           </div>
-          <div class="vc-item vc-meta">
+          <div v-if="showConfig" class="vc-item vc-meta">
             <span>配置状态</span>
-            <b>{{ configStatusLabel(shown.configStatus) }}</b>
+            <b>{{ configStatusText }}</b>
           </div>
           <div v-if="completeness != null" class="vc-item vc-meta">
             <span>完整度</span>
@@ -140,7 +146,7 @@ function active(path) {
 <style scoped>
 .vc-panel {
   margin-bottom: 8px;
-  padding: 5px 10px;
+  padding: 8px 12px;
   overflow: visible;
 }
 .vc-bar {
@@ -181,30 +187,32 @@ function active(path) {
 }
 .vc-item > span {
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: 10.5px;
   line-height: 1.2;
   white-space: nowrap;
 }
 .vc-item > b {
   color: #1e293b;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
 }
-#auditBody .vc-version > b { font-size: 11.5px; }
+#auditBody .vc-version > b { font-size: 14px; font-family: var(--pg-serif); font-weight: 400; }
 .vc-name {
   flex: 0 1 320px;
   min-width: 100px;
 }
 .vc-name > b {
   display: block;
+  font-size: 12.5px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .vc-meta > b {
   color: #475569;
-  font-size: 11px;
+  font-size: 12px;
 }
 .vc-actions {
   display: flex;
@@ -213,9 +221,9 @@ function active(path) {
   flex: 0 0 auto;
 }
 .vc-actions .btn {
-  height: 26px;
-  padding: 0 8px;
-  font-size: 10.5px;
+  height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
 }
 .vc-detail {
   margin-top: 6px;
@@ -223,10 +231,10 @@ function active(path) {
   border-top: 1px solid var(--border);
 }
 .vc-detail .field label {
-  font-size: 10px;
+  font-size: 10.5px;
 }
 #auditBody .vc-detail .field > div {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 @media (max-width: 1200px) {
   .vc-bar { flex-wrap: wrap; }

@@ -44,6 +44,9 @@ import { rememberedCwd } from './runtime-context.mjs'
 import { approveBaseline, baselineItemsOf, createCandidateBaseline } from './services/governance/baseline-service.mjs'
 import { scanM01Changes } from './change-impact.mjs'
 import { createTestRequest, getTestRequest, listTestRequests, updateTestRequest } from './services/assistant/test-request-service.mjs'
+import { aiGenerate } from './services/ai/ai-adapter.mjs'
+import { appKnowledge } from './services/knowledge/app-knowledge.mjs'
+import { attachAiResult, buildAiPlanPrompt } from './services/ai/test-task-service.mjs'
 import {
   cancelTestBatch,
   confirmTestBatch,
@@ -299,6 +302,47 @@ function parseRunnerJson(text) {
     try { return JSON.parse(value.slice(start, end + 1)) } catch {}
   }
   return null
+}
+
+function scopeItems(store, module) {
+  const requirements = (store.requirements || []).filter((item) => !module || item.module === module)
+  const testpoints = (store.testpoints || []).filter((item) => !module || item.module === module)
+  return {
+    requirements: requirements.map((item) => ({
+      id: item.id, title: item.title, status: item.status, version: item.version || 1,
+      businessPurpose: item.businessPurpose || '', openQuestions: item.openQuestions || [],
+      checkpoints: testpoints.filter((tp) => (tp.requirementIds || []).includes(item.id)).map((tp) => ({ id: tp.id, title: tp.title, status: tp.status, version: tp.version || 1 })),
+    })),
+    testpoints: testpoints.map((item) => ({
+      id: item.id, title: item.title, status: item.status, version: item.version || 1,
+      requirementIds: item.requirementIds || [], confidence: item.confidence || '',
+    })),
+  }
+}
+
+function scopeEntity(store, type, id) {
+  if (type === 'requirement') return (store.requirements || []).find((item) => item.id === id) || null
+  if (type === 'testpoint') return (store.testpoints || []).find((item) => item.id === id) || null
+  return null
+}
+
+function parseAiJson(text) {
+  const value = String(text || '').trim()
+  try { return JSON.parse(value) } catch {}
+  const fenced = value.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fenced) { try { return JSON.parse(fenced[1]) } catch {} }
+  const start = value.indexOf('{')
+  const end = value.lastIndexOf('}')
+  if (start >= 0 && end > start) { try { return JSON.parse(value.slice(start, end + 1)) } catch {} }
+  return null
+}
+
+function diffOf(before, patch) {
+  return Object.keys(patch).map((key) => ({
+    field: key,
+    before: before[key] === undefined ? null : before[key],
+    after: patch[key],
+  }))
 }
 
 function snapshot(store, cwd, module) {
@@ -655,6 +699,13 @@ function handleApi(store, cwd, pathname, query, options = {}) {
     if (!request) throw new QaError('QA_TEST_REQUEST_NOT_FOUND', '测试请求不存在：' + id)
     return { request }
   }
+  if (pathname === '/scope') return scopeItems(store, module)
+  if (pathname.startsWith('/scope/')) {
+    const parts = pathname.split('/').filter(Boolean)
+    const entity = scopeEntity(store, parts[1], decodeURIComponent(parts[2] || ''))
+    if (!entity) throw new QaError('QA_SCOPE_NOT_FOUND', '范围对象不存在')
+    return { type: parts[1], entity, versions: parts[1] === 'requirement' ? (store.requirementVersions || []).filter((item) => item.reqId === entity.id) : [] }
+  }
   if (pathname === '/report') return { module, markdown: caseReport(store, { module, cwd }) }
   if (pathname === '/entity') {
     return entityDetail(store, String(query.get('type') || ''), String(query.get('id') || ''))
@@ -747,6 +798,15 @@ function targetFromPath(pathname) {
   if (parts.length === 2 && parts[0] === 'assistant' && parts[1] === 'test-batches') {
     return { collection: 'assistant', id: '', action: 'create_test_batch' }
   }
+  if (parts.length === 2 && parts[0] === 'ai' && parts[1] === 'test-tasks') {
+    return { collection: 'ai', id: '', action: 'create_ai_task' }
+  }
+  if (parts.length === 2 && parts[0] === 'ai' && parts[1] === 'refine') {
+    return { collection: 'ai', id: 'refine', action: 'refine_scope' }
+  }
+  if (parts.length === 3 && parts[0] === 'scope' && ['requirement', 'testpoint'].includes(parts[1])) {
+    return { collection: 'scope', id: parts[2], action: 'scope_' + parts[1] }
+  }
   if (parts.length === 4 && parts[0] === 'assistant' && parts[1] === 'test-batches' && ['confirm', 'pause', 'resume', 'cancel', 'retry-failed'].includes(parts[3])) {
     return { collection: 'assistant', id: parts[2], action: 'batch_' + parts[3] }
   }
@@ -762,7 +822,7 @@ function targetFromPath(pathname) {
   return null
 }
 
-async function handleWrite(cwd, method, pathname, body) {
+async function handleWrite(cwd, method, pathname, body, options = {}) {
   if (method !== 'PATCH' && method !== 'POST') {
     throw new QaError('QA_METHOD_NOT_ALLOWED', '写接口只接受 PATCH/POST')
   }
@@ -874,6 +934,87 @@ async function handleWrite(cwd, method, pathname, body) {
       stdout: String(run.stdout || '').slice(-4000),
       stderr: String(run.stderr || '').slice(-4000),
     }
+  }
+
+  if (target.action === 'scope_requirement' || target.action === 'scope_testpoint') {
+    const patch = body.patch
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new QaError('QA_SCOPE_PATCH', 'patch 必须是对象')
+    const version = expectedVersion(body)
+    if (target.action === 'scope_requirement') {
+      return mutateStore(cwd, (store) => ({ entity: updateRequirement(store, { requirementId: target.id, patch, expectedVersion: version, note: body.note, updatedBy: 'user' }) }), { source: 'workbench', actor: 'user', action: 'scope_update_requirement' })
+    }
+    return mutateStore(cwd, (store) => ({ entity: updateTestpoint(store, { testpointId: target.id, patch, expectedVersion: version, note: body.note, updatedBy: 'user' }) }), { source: 'workbench', actor: 'user', action: 'scope_update_testpoint' })
+  }
+
+  if (target.action === 'refine_scope') {
+    const type = String(body.targetType || '')
+    const id = String(body.targetId || '')
+    const instruction = String(body.instruction || '').trim()
+    if (!['requirement', 'testpoint'].includes(type)) throw new QaError('QA_SCOPE_TYPE', '只支持 requirement/testpoint')
+    if (!instruction) throw new QaError('QA_SCOPE_INSTRUCTION', '请描述希望如何修改')
+    const store = loadStore(cwd)
+    const entity = scopeEntity(store, type, id)
+    if (!entity) throw new QaError('QA_SCOPE_NOT_FOUND', '范围对象不存在')
+    if (typeof options.ai !== 'function') throw new QaError('QA_AI_UNAVAILABLE', 'DSH AI 适配器未挂载')
+    const prompt = [
+      '你是 RWA 银行业务需求与检查点编辑助手。',
+      '只修改用户选中的对象，不要重写其他对象，不要编造业务规则。',
+      '返回严格 JSON：{"summary":"修改原因","patch":{...},"questions":["待确认问题"]}。',
+      'patch 只能包含对象已有或允许的业务字段；不要修改 id/module/status/version。',
+      '对象类型：' + type,
+      '对象当前内容：' + JSON.stringify(entity, null, 2).slice(0, 8000),
+      '用户要求：' + instruction,
+    ].join('\n')
+    const result = await options.ai({
+      system: '你是业务需求与检查点协作编辑助手。只返回 JSON，不要 Markdown。',
+      prompt,
+      maxTokens: 900,
+    })
+    const parsed = parseAiJson(result.text)
+    if (!parsed || !parsed.patch || typeof parsed.patch !== 'object') {
+      throw new QaError('QA_AI_REFINE_PARSE', 'AI 未返回可用的修改建议')
+    }
+    return {
+      suggestion: {
+        summary: String(parsed.summary || ''),
+        questions: Array.isArray(parsed.questions) ? parsed.questions : [],
+        patch: parsed.patch,
+        diff: diffOf(entity, parsed.patch),
+      },
+      provider: result.provider,
+      model: result.model,
+    }
+  }
+
+  if (target.action === 'create_ai_task') {
+    const module = String(body.module || 'M01')
+    const prompt = String(body.prompt || '').trim()
+    const mode = String(body.mode || 'FORMAL_BATCH')
+    const created = await mutateStore(cwd, (store) => {
+      const batch = createTestBatch(store, { module, mode, prompt })
+      batch.knowledge = appKnowledge(store, module)
+      return { batch }
+    }, { source: 'workbench', actor: 'user', action: 'create_ai_task' })
+    let aiResult = null
+    let aiError = ''
+    try {
+      if (typeof options.ai !== 'function') throw new Error('DSH AI 适配器未挂载')
+      aiResult = await options.ai({
+        system: '你是 RWA 银行监管计量系统的测试规划助手。不要改变计划，不要声称已经执行测试，不要编造事实。',
+        prompt: buildAiPlanPrompt(created.batch, created.batch.knowledge),
+        maxTokens: 700,
+      })
+    } catch (error) {
+      aiError = error instanceof Error ? error.message : String(error)
+    }
+    const updated = await mutateStore(cwd, (store) => {
+      const batch = (store.testRequests || []).find((item) => item.requestId === created.batch.requestId)
+      if (!batch) throw new QaError('QA_TEST_BATCH_NOT_FOUND', '测试任务不存在')
+      attachAiResult(batch, aiResult, prompt)
+      if (aiError) batch.ai.error = aiError
+      return { batch }
+    }, { source: 'workbench', actor: 'agent', action: 'attach_ai_plan' })
+    return { batch: updated.batch }
   }
 
   if (target.action === 'create_test_batch') {
@@ -1017,7 +1158,7 @@ export function makeWorkbenchRoutes(ctx, options = {}) {
       }
       try {
         const body = await readBody(req)
-        const data = await handleWrite(cwd, req.method, pathname, body)
+        const data = await handleWrite(cwd, req.method, pathname, body, options)
         writeJson(res, 200, { ok: true, data, meta: { readOnly: false, source: 'workbench', generatedAt: new Date().toISOString() } })
       } catch (error) {
         fail(res, statusFor(error), error instanceof QaError ? error.code : 'QA_INTERNAL', error instanceof Error ? error.message : String(error), error instanceof QaError ? error.details : undefined)

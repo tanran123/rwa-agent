@@ -15,6 +15,8 @@ class GroupConfigState(TypedDict, total=False):
     run_id: str
     proposal_id: str
     draft_digest: str
+    base_draft_digest: str
+    input_fingerprint: str
     approval_status: str
 
     intent: dict[str, Any]

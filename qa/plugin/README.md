@@ -73,7 +73,7 @@ plugin_manager action=install_bundle target=/absolute/path/to/rwa-agent/qa/plugi
 
 ## 当前安装状态
 
-- 包：`dsh-plugin-rwa-qa-manager@0.7.0-p1.13`
+- 包：`dsh-plugin-rwa-qa-manager@0.7.0-p1.16`
 - 已通过 `plugin_manager install_bundle` 安装到 desktop profile
 - 状态：0.7.0-P1.4.1 已安装 applied；store 保持 schema v4（未新增集合）
 - P1.4.1 修正：调度器在 `timer + workingDirectory` 作用域内解析工作目录，避免启动时找不到 store.json
@@ -87,7 +87,7 @@ cd qa/plugin
 npm test
 ```
 
-测试覆盖 domain、工作台只读 API、治理诊断、M01 清单、迁移、备份/恢复、文件锁、expectedVersion 和定时扫描幂等；当前 **64/64 通过**，不需要 DSH 运行时。
+测试覆盖 domain、工作台只读 API、治理诊断、M01 清单、迁移、备份/恢复、文件锁、expectedVersion 和定时扫描幂等；当前 **66/66 通过**，不需要 DSH 运行时。
 
 ## 0.6.0-A1：store 迁移 dry-run
 

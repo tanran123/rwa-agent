@@ -20,6 +20,8 @@ DROP TABLE IF EXISTS product_group_session;
 DROP TABLE IF EXISTS assistant_turn;
 DROP TABLE IF EXISTS rwa_task_sub;
 DROP TABLE IF EXISTS rwa_task;
+DROP TABLE IF EXISTS measure_import_row;
+DROP TABLE IF EXISTS measure_import_batch;
 DROP TABLE IF EXISTS measure_line;
 DROP TABLE IF EXISTS measure_batch;
 DROP TABLE IF EXISTS rule_config_snapshot_item;
@@ -139,6 +141,7 @@ CREATE TABLE rule_version (
   config_status VARCHAR(16) NOT NULL DEFAULT 'EMPTY',
   validated_at VARCHAR(32) NOT NULL DEFAULT '',
   published_snapshot_id VARCHAR(40) NOT NULL DEFAULT '',
+  UNIQUE KEY uk_rule_version_version (version),
   KEY idx_rule_version_jur (jurisdiction, status),
   KEY idx_rule_version_framework (framework, config_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -551,9 +554,57 @@ CREATE TABLE measure_batch (
   rule_version_id VARCHAR(40) NOT NULL DEFAULT '',
   snapshot_id VARCHAR(40) NOT NULL DEFAULT '',
   engine_version VARCHAR(40) NOT NULL DEFAULT '',
+  import_batch_id VARCHAR(40) NOT NULL DEFAULT '',
+  template_id VARCHAR(80) NOT NULL DEFAULT '',
+  template_fingerprint CHAR(64) NOT NULL DEFAULT '',
+  request_id VARCHAR(80) NOT NULL DEFAULT '',
   KEY idx_batch_date (base_date),
   KEY idx_batch_version (rule_version_id),
+  KEY idx_measure_batch_import (import_batch_id),
   UNIQUE KEY uq_measure_batch_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS measure_import_batch (
+  id VARCHAR(40) NOT NULL PRIMARY KEY,
+  task_id VARCHAR(32) NOT NULL DEFAULT '',
+  sub_id VARCHAR(32) NOT NULL DEFAULT '',
+  rule_version_id VARCHAR(40) NOT NULL DEFAULT '',
+  version VARCHAR(40) NOT NULL DEFAULT '',
+  jurisdiction CHAR(2) NOT NULL DEFAULT '',
+  snapshot_id VARCHAR(40) NOT NULL DEFAULT '',
+  template_id VARCHAR(80) NOT NULL DEFAULT '',
+  template_fingerprint CHAR(64) NOT NULL DEFAULT '',
+  selected_products_json JSON NULL,
+  product_by_sheet_json JSON NULL,
+  file_name VARCHAR(255) NOT NULL DEFAULT '',
+  file_hash CHAR(64) NOT NULL DEFAULT '',
+  file_path VARCHAR(500) NOT NULL DEFAULT '',
+  status VARCHAR(24) NOT NULL DEFAULT 'validated',
+  row_count INT NOT NULL DEFAULT 0,
+  success_count INT NOT NULL DEFAULT 0,
+  error_count INT NOT NULL DEFAULT 0,
+  warning_count INT NOT NULL DEFAULT 0,
+  summary_json JSON NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT '',
+  created_at VARCHAR(32) NOT NULL DEFAULT '',
+  updated_at VARCHAR(32) NOT NULL DEFAULT '',
+  KEY idx_measure_import_batch_scope (version, jurisdiction, snapshot_id),
+  KEY idx_measure_import_batch_task (task_id, sub_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS measure_import_row (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  import_batch_id VARCHAR(40) NOT NULL DEFAULT '',
+  sheet_name VARCHAR(80) NOT NULL DEFAULT '',
+  excel_row INT NOT NULL DEFAULT 0,
+  loan_id VARCHAR(80) NOT NULL DEFAULT '',
+  product_family VARCHAR(48) NOT NULL DEFAULT '',
+  product_code VARCHAR(48) NOT NULL DEFAULT '',
+  raw_json LONGTEXT,
+  normalized_json LONGTEXT,
+  issues_json LONGTEXT,
+  status VARCHAR(16) NOT NULL DEFAULT 'ok',
+  KEY idx_measure_import_row_batch (import_batch_id, excel_row)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE measure_line (

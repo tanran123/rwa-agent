@@ -71,6 +71,15 @@ description: 按监管字段分组逐组生成产品标准字段、字典和映�
   "existingStandardFields": [],
   "existingMappings": [],
   "dictionaries": [],
+  "dataStandards": [
+    {
+      "standard_code": "STD_OBLIGOR_TYPE",
+      "label": "债务人类型",
+      "value_type": "enum",
+      "domain": { "dictionary": "OBLIGOR_TYPE", "options": [] }
+    }
+  ],
+  "dataStandardIndex": [{ "standard_code": "STD_OBLIGOR_TYPE", "label": "债务人类型", "value_type": "enum" }],
   "standardFieldGroups": [],
   "currentProposal": null,
   "previousProposal": null,
@@ -86,7 +95,10 @@ description: 按监管字段分组逐组生成产品标准字段、字典和映�
 }
 ```
 
-- `profile` 是服务端从规则文档和产品配置提取的字段画像，包含定义、类型、取值、字典、系统计算派生信息和完整规则用途。**字段用途、规则 ID、路径、条件和监管依据只能引用这里的内容，不能编造。**
+- `profile` 是服务端从规则文档和产品配置提取的字段画像，包含定义、类型、取值、字典、数据标准、系统计算派生信息和完整规则用途。**字段用途、规则 ID、路径、条件和监管依据只能引用这里的内容，不能编造。**
+- `profile.standardCode` / `profile.dataStandard` 是该监管字段已经绑定的数据标准；`profile.candidates` 是服务端从已有产品标准字段里按名称、标签、数据标准和类型兼容性排好的候选，必须优先检查。
+- `dataStandards` 是与当前分组相关的数据标准；`dataStandardIndex` 是版本内全部数据标准的轻量索引。**不得编造 `standard_code`。**
+- `issues` 是当前页面已经发现的检查问题（含来源、级别、目标和说明）；回答或复核时优先解释这些问题，不要忽略。
 - `existingStandardFields` 和 `existingMappings` 是当前页面草稿，包含已确认的前序分组和未保存修改。
 - `dictionaries` 是版本级已有字典。优先复用。
 - `currentSelections` 是用户上一版勾选的决策目标字段；调整时未经用户明确要求，不要删除或改变这些选择。
@@ -132,6 +144,7 @@ description: 按监管字段分组逐组生成产品标准字段、字典和映�
         "defaultValue": "",
         "required": true,
         "dictionary": "ISSUER_RATING",
+        "standardCode": "STD_ISSUER_RATING",
         "description": "用于 CLS720 的评级分档",
         "sourceHint": "ISSUER_RATING",
         "newField": true,
@@ -271,6 +284,10 @@ description: 按监管字段分组逐组生成产品标准字段、字典和映�
 8. 必填目标字段无法给出有效决策时，必须放进 `missing`。
 9. `confidence` 取 0 到 1；低于 0.7 会被页面标记为低置信度。
 10. `action=propose` / `action=refine` 只输出 JSON；`action=answer` 只输出 Markdown，不输出 JSON。
+11. 不得编造 `standardCode` 或 `dataStandard`；只能引用 `dataStandards` / `dataStandardIndex` / `profile` 中已有的编码。
+12. 新建标准字段优先绑定已有数据标准；`standardCode` 的 `value_type` 必须与字段 `type` 兼容。
+13. 决定 `create` 前必须检查 `profile.candidates`；存在兼容候选时，必须在 `reason` 中说明为什么不复用，否则优先复用。
+14. 引用字典必须来自 `dictionaries` 或本组 `newDictionaries`；引用数据标准必须来自 `dataStandards`。
 
 ## 对话调整
 

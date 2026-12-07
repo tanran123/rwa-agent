@@ -29,6 +29,8 @@ const load = async () => {
   ];
 };
 const labels = { draft: "草稿", published: "已发布", superseded: "已被取代", disabled: "已停用" };
+// 旧 product_exposure_rule 体系已经停止写入，页面保留只读查询。
+const legacyReadOnly = true;
 
 function rulesOf(rows) {
   return (rows || []).filter((item) => !code.value || item.product === code.value);
@@ -167,6 +169,7 @@ async function removeSelected(rows) {
 
 <template>
   <p v-if="batch.state.text" class="notice" :class="batch.state.kind">{{ batch.state.text }}</p>
+  <p class="notice warn">旧配置体系已停止写入，本页只读；请在「监管规则维护工作台」的 V3.5 配置中维护。</p>
   <AsyncView ref="view" :load="load">
     <template #default="{ data }">
       <div class="panel">
@@ -174,7 +177,7 @@ async function removeSelected(rows) {
           <h3>产品专属规则向导</h3>
           <span class="sub">选择产品 → 看它挂上的通用规则分支</span>
           <span class="spacer"></span>
-          <button type="button" class="btn sm primary" @click="create(data[0])">新建</button>
+          <button v-if="!legacyReadOnly" type="button" class="btn sm primary" @click="create(data[0])">新建</button>
         </div>
         <div class="panel-body">
           <div class="steps">
@@ -193,7 +196,7 @@ async function removeSelected(rows) {
               @click="code = item.code"
             >
               <strong>{{ item.label }}</strong>
-              <span class="dim">{{ countFor(data[1], item.code) }} 条专属规则 · {{ item.fieldCount }} 个标准字段</span>
+              <span class="dim">{{ countFor(data[1], item.code) }} 条专属规则，{{ item.fieldCount }} 个标准字段</span>
             </button>
           </div>
         </div>
@@ -203,7 +206,7 @@ async function removeSelected(rows) {
           <h3>{{ (data[0].find((item) => item.code === code) || {}).label }}</h3>
           <span class="sub">{{ countFor(data[1], code) }} 条</span>
           <span class="spacer"></span>
-          <button type="button" class="btn sm danger" :disabled="!pick.visibleIds(rulesOf(data[1])).length" @click="removeSelected(rulesOf(data[1]))">删除所选</button>
+          <button v-if="!legacyReadOnly" type="button" class="btn sm danger" :disabled="!pick.visibleIds(rulesOf(data[1])).length" @click="removeSelected(rulesOf(data[1]))">删除所选</button>
         </div>
         <div class="panel-body tight">
           <table class="tbl compact">
@@ -214,15 +217,15 @@ async function removeSelected(rows) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in rulesOf(data[1])" :key="row.id" class="clickable" @click="edit(row)">
+              <tr v-for="row in rulesOf(data[1])" :key="row.id" :class="{ clickable: !legacyReadOnly }" @click="legacyReadOnly ? null : edit(row)">
                 <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" @change="pick.toggle(row.id)" /></td>
                 <td>{{ row.priority }}</td>
                 <td>{{ row.label }}<div class="mono dim">{{ row.name }}</div></td>
                 <td>{{ row.when }}</td>
-                <td>{{ row.targetClass }} · {{ row.targetSub }}</td>
+                <td>{{ row.targetClass }} / {{ row.targetSub }}</td>
                 <td>{{ row.weight }}</td>
-                <td class="mono">{{ row.clause }}</td>
-                <td>{{ labels[row.status] || row.status }}</td>
+                <td class="pg-code-sm">{{ row.clause }}</td>
+                <td><span class="tag" :class="row.status === 'published' ? 'ok' : 'muted'">{{ labels[row.status] || row.status }}</span></td>
               </tr>
             </tbody>
           </table>
@@ -230,7 +233,7 @@ async function removeSelected(rows) {
         </div>
       </div>
       <RuleForm
-        :open="!!form"
+        :open="!!form && !legacyReadOnly"
         :title="form && form.creating ? '新建专属规则' : '编辑专属规则'"
         :error="error"
         :saving="saving"

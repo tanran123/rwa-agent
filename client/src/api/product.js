@@ -1,5 +1,6 @@
 import request from './request'
 import { currentUser } from '@/utils/auth'
+import { createSSEParser } from './sse'
 
 const codeOf = (code) => encodeURIComponent(code)
 
@@ -10,6 +11,9 @@ export const fetchProductStandardProducts = (version = '') =>
 
 export const fetchProductGroupMappings = (version = '') =>
   request.get('/product-standard/group-mappings', { params: version ? { version } : {} })
+
+export const resetProductConfig = (family, body) =>
+  request.post('/product-standard/products/' + codeOf(family) + '/reset', body)
 
 export const assistProductGroup = (body) =>
   request.post('/product-standard/assist/group', body, { timeout: 240000 })
@@ -45,37 +49,16 @@ export async function assistProductGroupStream(body, handlers = {}, signal) {
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let buffer = ''
-  const dispatch = (frame) => {
-    let event = 'message'
-    const data = []
-    frame.split('\n').forEach((line) => {
-      if (line.startsWith('event:')) event = line.slice(6).trim()
-      else if (line.startsWith('data:')) data.push(line.slice(5).trim())
-    })
-    if (!data.length) return
-    let payload = null
-    try {
-      payload = JSON.parse(data.join('\n'))
-    } catch {
-      payload = { text: data.join('\n') }
-    }
+  const parser = createSSEParser(({ event, payload }) => {
     const handler = handlers[event]
     if (typeof handler === 'function') handler(payload)
-  }
+  })
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let index = buffer.indexOf('\n\n')
-    while (index >= 0) {
-      const frame = buffer.slice(0, index)
-      buffer = buffer.slice(index + 2)
-      if (frame.trim()) dispatch(frame)
-      index = buffer.indexOf('\n\n')
-    }
+    parser.push(decoder.decode(value, { stream: true }))
   }
-  if (buffer.trim()) dispatch(buffer)
+  parser.flush()
 }
 
 export const createProduct = (body) => request.post('/products', body)
@@ -150,37 +133,22 @@ async function streamGroupWorkflowRequest(path, body, handlers, signal) {
   if (!response.body) throw new Error('浏览器不支持流式响应')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let buffer = ''
-  const dispatch = (frame) => {
-    let event = 'message'
-    const data = []
-    frame.split('\n').forEach((line) => {
-      if (line.startsWith('event:')) event = line.slice(6).trim()
-      else if (line.startsWith('data:')) data.push(line.slice(5).trim())
-    })
-    if (!data.length) return
-    let payload = null
-    try { payload = JSON.parse(data.join('\n')) } catch { payload = { text: data.join('\n') } }
+  const parser = createSSEParser(({ event, payload }) => {
     const handler = handlers[event]
     if (typeof handler === 'function') handler(payload)
-  }
+  })
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let index = buffer.indexOf('\n\n')
-    while (index >= 0) {
-      const frame = buffer.slice(0, index)
-      buffer = buffer.slice(index + 2)
-      if (frame.trim()) dispatch(frame)
-      index = buffer.indexOf('\n\n')
-    }
+    parser.push(decoder.decode(value, { stream: true }))
   }
-  if (buffer.trim()) dispatch(buffer)
+  parser.flush()
 }
 
 export const fetchGroupRun = (runId) => request.get('/product-standard/group-runs/' + encodeURIComponent(runId))
 export const fetchGroupProposal = (proposalId) => request.get('/product-standard/group-proposals/' + encodeURIComponent(proposalId))
+export const updateGroupProposalStatus = (proposalId, body) =>
+  request.post('/product-standard/group-proposals/' + encodeURIComponent(proposalId) + '/status', body)
 export const fetchGroupConstraints = (params = {}) => request.get('/product-standard/group-constraints', { params })
 export const saveGroupConstraints = (body) => request.put('/product-standard/group-constraints', body)
 

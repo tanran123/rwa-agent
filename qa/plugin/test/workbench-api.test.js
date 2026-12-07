@@ -33,8 +33,8 @@ function baseStore() {
   }
 }
 
-function callRoute(url, { method = 'GET', remote = '127.0.0.1', headers = {}, body, ctx = {} } = {}) {
-  const route = makeWorkbenchRoutes(ctx)[0]
+function callRoute(url, { method = 'GET', remote = '127.0.0.1', headers = {}, body, ctx = {}, options = {} } = {}) {
+  const route = makeWorkbenchRoutes(ctx, options)[0]
   const req = new EventEmitter()
   Object.assign(req, {
     method,
@@ -457,4 +457,41 @@ test('workbench API：执行接口在缺少执行器时明确失败', async () =
   })
   assert.equal(result.status, 400)
   assert.equal(result.body.error.code, 'QA_EXECUTION_RUNNER_MISSING')
+})
+
+test('workbench API：AI 测试任务生成计划并挂载 AI 说明', async () => {
+  const root = tempRoot()
+  writeStore(root, baseStore())
+  const ctx = { workingDirectory: { defaultDirectory: root } }
+  const result = await callRoute(WORKBENCH_API_PREFIX + '/ai/test-tasks', {
+    method: 'POST',
+    ctx,
+    options: { ai: async () => ({ text: 'AI 测试说明', provider: 'test', model: 'test' }) },
+    body: { module: 'M01', mode: 'FORMAL_BATCH', prompt: '测试 M01' },
+  })
+  assert.equal(result.status, 200)
+  assert.equal(result.body.data.batch.ai.status, 'READY')
+  assert.equal(result.body.data.batch.ai.summary, 'AI 测试说明')
+  assert.equal(result.body.data.batch.taskType, 'AI_MODULE')
+})
+
+test('workbench API：需求详细字段可直接保存，AI 建议只返回不落库', async () => {
+  const root = tempRoot()
+  writeStore(root, baseStore())
+  const ctx = { workingDirectory: { defaultDirectory: root } }
+  const saved = await callRoute(WORKBENCH_API_PREFIX + '/scope/requirement/M01-BR-001', {
+    method: 'PATCH', ctx,
+    body: { patch: { businessPurpose: '验证监管规则配置', users: ['规则管理员'] }, expectedVersion: 1 },
+  })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.body.data.entity.businessPurpose, '验证监管规则配置')
+
+  const refined = await callRoute(WORKBENCH_API_PREFIX + '/ai/refine', {
+    method: 'POST', ctx,
+    options: { ai: async () => ({ text: '{"summary":"展开检查点","patch":{"purpose":"验证规则保存","steps":[{"action":"打开页面","expected":"页面显示"}]},"questions":[]}', provider: 'test', model: 'test' }) },
+    body: { targetType: 'testpoint', targetId: 'M01-TP-01', instruction: '展开' },
+  })
+  assert.equal(refined.status, 200)
+  assert.equal(refined.body.data.suggestion.summary, '展开检查点')
+  assert.equal(refined.body.data.suggestion.patch.purpose, '验证规则保存')
 })

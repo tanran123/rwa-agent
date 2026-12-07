@@ -27,6 +27,7 @@ const load = async () => {
   return [scoped, mappings.filter((row) => codes[row.product])];
 };
 const statusClass = { ok: "ok", warn: "warn", missing: "danger" };
+const statusLabel = { ok: "已映射", warn: "待确认", missing: "未映射" };
 
 function blank(products) {
   return {
@@ -158,6 +159,9 @@ async function removeSelected(rows) {
               </tr>
             </thead>
             <tbody>
+              <tr v-if="!data[1].length">
+                <td colspan="7" class="pg-empty">这一版还没有字段映射。新建一条，把源系统字段对到标准字段。</td>
+              </tr>
               <tr v-for="row in data[1]" :key="row.id" class="clickable" @click="edit(row)">
                 <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" @change="pick.toggle(row.id)" /></td>
                 <td>{{ row.product }}</td>
@@ -165,7 +169,7 @@ async function removeSelected(rows) {
                 <td>{{ row.srcSystem }}</td>
                 <td>{{ row.srcField }}</td>
                 <td>{{ row.via }}</td>
-                <td><span class="tag" :class="statusClass[row.status] || 'muted'">{{ row.status }}</span></td>
+                <td><span class="tag" :class="statusClass[row.status] || 'muted'">{{ statusLabel[row.status] || row.status }}</span></td>
               </tr>
             </tbody>
           </table>

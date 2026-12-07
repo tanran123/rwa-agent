@@ -1,7 +1,7 @@
 <script setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { createOrg, deleteOrg, deleteOrgs, fetchOrgs, saveOrg } from "@/api/rule";
+import { createOrg, deleteOrg, deleteOrgs, fetchOrgs, fetchRuleVersions, saveOrg } from "@/api/rule";
 import { useContext } from "@/composables/useContext";
 import { runBatch, useBatchNote, usePick } from "@/composables/usePick";
 import AsyncView from "@/components/AsyncView.vue";
@@ -20,9 +20,39 @@ const original = ref(null);
 const pick = usePick();
 const batch = useBatchNote();
 const region = ref(String(route.query.jurisdiction || session.jurisdiction || "").toUpperCase());
-const load = () => fetchOrgs(region.value);
+const search = ref("");
+const load = async () => {
+  const [orgs, versions] = await Promise.all([fetchOrgs(""), fetchRuleVersions()]);
+  return { orgs, versions };
+};
+
+function regionRows(data) {
+  const list = (data && data.orgs) || [];
+  return region.value ? list.filter((row) => row.jurisdiction === region.value) : list;
+}
+
+function regionCount(data, code) {
+  return ((data && data.orgs) || []).filter((row) => row.jurisdiction === code).length;
+}
+
+function versionCount(data, org) {
+  return ((data && data.versions) || []).filter((row) => row.institution === org.name).length;
+}
+
+function shownOrgs(data) {
+  const key = search.value.trim().toLowerCase();
+  const list = regionRows(data);
+  if (!key) return list;
+  return list.filter((row) => [row.id, row.name, jurLabel(row.jurisdiction)].join(" ").toLowerCase().indexOf(key) >= 0);
+}
 
 const jurLabel = (code) => (session.jurisdictions.find((item) => item.code === code) || {}).label || code;
+const orderedJurisdictions = computed(() => {
+  const list = (session.jurisdictions || []).slice();
+  const index = list.findIndex((item) => item.code === region.value);
+  if (index > 0) list.unshift(list.splice(index, 1)[0]);
+  return list;
+});
 
 function blank() {
   return {
@@ -52,23 +82,27 @@ function closeForm() {
 
 function changeRegion(code) {
   const next = String(code || "").toUpperCase();
-  if (!next || next === region.value) return;
+  if (next === region.value) return;
   region.value = next;
   pick.clear();
   batch.clear();
-  if (route.query.jurisdiction !== next) {
-    router.replace({ query: { ...route.query, jurisdiction: next } });
-  }
-  if (view.value) view.value.reload();
+  const query = { ...route.query };
+  if (next) query.jurisdiction = next;
+  else delete query.jurisdiction;
+  router.replace({ query });
 }
 
 watch(() => route.query.jurisdiction, (code) => {
   if (route.path !== "/orgs") return;
-  const next = String(code || session.jurisdiction || "").toUpperCase();
+  if (code === undefined) {
+    region.value = "";
+    pick.clear();
+    return;
+  }
+  const next = String(code || "").toUpperCase();
   if (!next || next === region.value) return;
   region.value = next;
   pick.clear();
-  if (view.value) view.value.reload();
 });
 
 function payload(row) {
@@ -148,40 +182,74 @@ async function removeSelected(rows) {
 </script>
 
 <template>
+  <p v-if="error" class="notice danger">{{ error }}</p>
   <p v-if="batch.state.text" class="notice" :class="batch.state.kind">{{ batch.state.text }}</p>
+
   <AsyncView ref="view" :load="load">
     <template #default="{ data }">
-      <div class="panel">
-        <div class="panel-head">
-          <h3>机构</h3>
-          <select class="org-region" :value="region" aria-label="地区" @change="changeRegion($event.target.value)">
-            <option v-for="item in session.jurisdictions" :key="item.code" :value="item.code">{{ item.label }}</option>
-          </select>
-          <span class="sub">共 {{ data.length }} 个</span>
-          <span class="spacer"></span>
-          <button type="button" class="btn sm danger" :disabled="!pick.visibleIds(data).length" @click="removeSelected(data)">删除所选</button>
-          <button type="button" class="btn sm primary" @click="create">新建</button>
+      <header class="dl-page-head">
+        <div>
+          <h1>机构管理</h1>
+          <p>机构和监管版本的适用机构共用这份名单。按地区筛选查看，非当前地区的机构也可直接维护。</p>
+          <div class="dl-underline" aria-hidden="true"></div>
         </div>
-        <div class="panel-body tight">
-          <div v-if="!data.length" class="empty">这个地区还没有机构。点「新建」添加，机构编号全局唯一、名称同地区唯一。</div>
-          <table v-else class="tbl compact">
-            <thead>
-              <tr>
-                <th class="pick" @click.stop><input type="checkbox" :checked="pick.allOn(data)" @change="pick.toggleAll(data)" /></th>
-                <th>编号</th><th>名称</th><th>地区</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in data" :key="row.id" class="clickable" @click="edit(row)">
-                <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" @change="pick.toggle(row.id)" /></td>
-                <td class="mono">{{ row.id }}</td>
-                <td>{{ row.name }}</td>
-                <td>{{ jurLabel(row.jurisdiction) }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="dl-head-actions">
+          <button type="button" class="btn dl-danger-outline" :disabled="!pick.visibleIds(shownOrgs(data)).length" @click="removeSelected(shownOrgs(data))">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3.4c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v1.1M4.5 4.5l.6 8c0 .6.5 1 1 1h4.8c.5 0 1-.4 1-1l.6-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            删除所选
+          </button>
+          <button type="button" class="btn primary dl-cta" @click="create">＋ 新建机构</button>
         </div>
+      </header>
+
+      <div class="dl-filterbar">
+        <div class="dl-seg" role="group" aria-label="按地区筛选">
+          <button
+            v-for="item in orderedJurisdictions"
+            :key="item.code"
+            type="button"
+            :class="{ on: region === item.code }"
+            @click="changeRegion(item.code)"
+          >{{ item.label }} <b>{{ regionCount(data, item.code) }}</b></button>
+          <button type="button" :class="{ on: !region }" @click="changeRegion('')">全部地区 <b>{{ data.orgs.length }}</b></button>
+        </div>
+        <span class="dl-summary">共 {{ regionRows(data).length }} 个机构</span>
+        <span class="spacer"></span>
+        <label class="dl-search">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input v-model="search" type="search" placeholder="搜索机构编号或名称" aria-label="搜索机构" />
+        </label>
       </div>
+
+      <div class="dl-table-wrap">
+        <table class="dl-table narrow">
+          <thead>
+            <tr>
+              <th class="pick" scope="col"><input type="checkbox" :checked="pick.allOn(shownOrgs(data))" aria-label="全选" @change="pick.toggleAll(shownOrgs(data))" /></th>
+              <th scope="col">编号</th>
+              <th scope="col">名称</th>
+              <th scope="col">地区</th>
+              <th scope="col">适用规则版本</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!shownOrgs(data).length">
+              <td colspan="5" class="dl-empty">
+                <template v-if="search">没有匹配「{{ search }}」的机构。<button type="button" class="dl-link" @click="search = ''">清除搜索</button></template>
+                <template v-else>这个地区还没有机构。点「新建机构」添加，机构编号全局唯一、名称同地区唯一。</template>
+              </td>
+            </tr>
+            <tr v-for="row in shownOrgs(data)" :key="row.id" class="clickable" @click="edit(row)">
+              <td class="pick" @click.stop><input type="checkbox" :checked="pick.on(row.id)" :aria-label="'选择 ' + row.name" @change="pick.toggle(row.id)" /></td>
+              <td><span class="dl-code">{{ row.id }}</span></td>
+              <td>{{ row.name }}</td>
+              <td>{{ jurLabel(row.jurisdiction) }}</td>
+              <td>{{ versionCount(data, row) }} 个版本</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dl-scroll-hint">左右滑动查看完整列</p>
     </template>
   </AsyncView>
   <RuleForm
@@ -210,12 +278,3 @@ async function removeSelected(rows) {
     </template>
   </RuleForm>
 </template>
-
-<style scoped>
-.org-region {
-  width: auto;
-  min-width: 104px;
-  padding: 4px 8px;
-  font-size: 12px;
-}
-</style>

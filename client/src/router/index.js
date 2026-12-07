@@ -52,10 +52,10 @@ const classTabs = [
 const routes = [
   { path: '/login', name: 'login', component: LoginView, meta: { public: true, title: '登录', full: true } },
   { path: '/', name: 'dashboard', component: DashboardView, meta: { group: '总览', title: '首页 / 计量工作台', blurb: '监管要求配置和任务计算的入口：先配规则并发布，再按季度建任务计量。' } },
-  { path: '/versions', name: 'versions', component: VersionsView, meta: { group: '规则配置', title: '银行 Bank Return 监管规则配置管理', blurb: '统一维护银行 Bank Return 相关监管规则配置。资本充足率和流动性配置在同一版本维护，不再保留历史版本副本。' } },
+  { path: '/versions', name: 'versions', component: VersionsView, meta: { group: '规则配置', title: '银行 Bank Return 监管规则配置管理', blurb: '统一维护各监管辖区的资本充足率与流动性规则版本，同一版本内集中配置并发布生效。', hideHead: true } },
   { path: '/versions/new/workbench', name: 'version-new-workbench', component: RuleWorkbenchView, meta: { group: '规则配置', title: '监管规则维护工作台', blurb: '先填写版本信息，创建后进入这一版的配置。' } },
-  { path: '/versions/:id/workbench', name: 'version-workbench', component: RuleWorkbenchView, meta: { group: '规则配置', title: '监管规则维护工作台', blurb: '资本充足率和流动性两大模块，各自链接到这一版的具体配置。' } },
-  { path: '/orgs', name: 'orgs', component: OrgsView, meta: { group: '规则配置', title: '机构', blurb: '机构和版本的适用机构都用这份名单。按地区筛选查看，非当前地区的机构也能直接维护。' } },
+  { path: '/versions/:id/workbench', name: 'version-workbench', component: RuleWorkbenchView, meta: { group: '规则配置', title: '监管规则维护工作台', blurb: '资本充足率和流动性两大模块，各自链接到这一版的具体配置。', hideHead: true, hideTrail: true } },
+  { path: '/orgs', name: 'orgs', component: OrgsView, meta: { group: '规则配置', title: '机构管理', blurb: '机构和监管版本的适用机构共用这份名单。按地区筛选查看，非当前地区的机构也可直接维护。', hideHead: true } },
   { path: '/clauses', name: 'clauses', component: ClausesView, meta: { group: '规则配置', title: '监管条款库', blurb: '条款和引用它的规则放在同一张表里。点一行看原文和引用。', versionContext: true } },
   { path: '/fields', name: 'fields', component: FieldsView, meta: { group: '规则配置', title: '产品标准字段管理', blurb: '规则写字段 name，不写 Excel 表头。手工字段不要从表格对齐。', sections: fieldTabs, versionContext: true } },
   { path: '/mappings', name: 'mappings', component: MappingsView, meta: { group: '规则配置', title: '字段映射', blurb: '源系统字段对到标准字段。', sections: fieldTabs, versionContext: true } },

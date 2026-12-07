@@ -184,27 +184,36 @@ function buildFacts(loan, product, mappingDoc, suggestions, columns) {
   return facts;
 }
 
-export function suggestionsFor(product, mappingDoc, headers) {
+export function suggestionsFor(product, mappingDoc, headers, schemaProduct = null) {
   const bySource = mappingBySource(mappingDoc);
+  const schemaFields = new Map(((schemaProduct && schemaProduct.fields) || []).map((field) => [field.fieldCode, field]));
   return (product.fields || []).map((field) => {
     const mappings = bySource[field.code] || [];
     const ruleFields = mappings.map((item) => item.target_field).filter(Boolean);
     const column = headerHit(headers, [field.code, field.name, field.stdField, field.sourceField]);
     const constant = mappings.some((item) => item.transform && item.transform.type === "constant");
+    const schemaField = schemaFields.get(field.code) || schemaFields.get(field.name) || null;
     return {
       stdField: field.name,
       stdCode: field.code,
       ruleField: field.stdField || ruleFields[0] || "",
       ruleFields: ruleFields,
       transformType: mappings[0] && mappings[0].transform ? mappings[0].transform.type : "direct",
-      required: !!field.required,
+      required: !!(schemaField ? schemaField.required : field.required),
       constant: constant,
       column: constant ? null : column || null,
       transform: constant ? "常量赋值" : column ? "直接取值" : "—",
       confidence: constant ? 1 : column ? 0.98 : 0,
       reason: constant ? "常量赋值，无需 Excel 列" : column ? "与产品标准字段「" + column + "」一致" : "产品标准字段没有对上表头",
       needsReview: constant ? false : !column,
-      source: constant ? "constant" : column ? "standard" : "none"
+      source: constant ? "constant" : column ? "standard" : "none",
+      standardCode: schemaField ? schemaField.standardCode : "",
+      dataStandard: schemaField ? schemaField.dataStandard : null,
+      dataType: schemaField ? schemaField.dataType : (field.type || "string"),
+      unit: schemaField ? schemaField.unit : (field.unit || ""),
+      precision: schemaField ? schemaField.precision : null,
+      dictionary: schemaField ? schemaField.dictionary : (field.dictionary || ""),
+      options: schemaField ? schemaField.options : (field.enumValues || [])
     };
   });
 }
@@ -221,15 +230,20 @@ export async function buildV35Pack({ loans, headers, sheets, headerRow, sourceFi
   });
   const productById = (choices && choices.productById) || {};
   const columnsByProduct = (choices && choices.columnsByProduct) || {};
+  const schemaByCode = new Map((((choices && choices.schema) || {}).products || []).map((item) => [item.code, item]));
   const mappingCache = {};
   const suggestionCache = {};
 
   const prepared = (loans || []).map((loan) => {
     const rawCode = String((loan.raw && (loan.raw.productCode || loan.raw.PRODUCT_CODE)) || "").trim();
-    const product = productById[loan.id] || productByProductCode[rawCode] || "";
+    const product = productById[loan.id] || loan.product || productByProductCode[rawCode] || "";
     const productDef = productByCode.get(product) || null;
     const mappingDoc = productDef ? mappingByName.get(productDef.dataMappingRef) || {} : {};
-    if (!suggestionCache[product]) suggestionCache[product] = productDef ? suggestionsFor(productDef, mappingDoc, headers) : [];
+    if (!suggestionCache[product]) {
+      suggestionCache[product] = productDef
+        ? suggestionsFor(productDef, mappingDoc, headers, schemaByCode.get(product) || null)
+        : [];
+    }
     if (!mappingCache[product]) mappingCache[product] = mappingDoc;
     const facts = productDef ? buildFacts(loan, productDef, mappingDoc, suggestionCache[product], columnsByProduct[product]) : {};
     return Object.assign({}, loan, { product, facts });
@@ -253,8 +267,14 @@ export async function buildV35Pack({ loans, headers, sheets, headerRow, sourceFi
       customer: loan.customer || "",
       name: loan.name || "",
       product: loan.product || "",
-      sheet: (loan.raw && loan.raw.sheet) || "",
+      productCode: loan.productCode || "",
+      sheet: (loan.raw && loan.raw.sheet) || loan.sheet || "",
       excelRow: loan.excelRow || 0,
+      fieldIssues: loan.fieldIssues || [],
+      source: {
+        sheet: (loan.raw && loan.raw.sheet) || loan.sheet || "",
+        excelRow: loan.excelRow || 0
+      },
       balance: numberOrNull(facts.exposure_amount) ?? numberOrNull(facts.balance),
       exposureClass: "",
       exposureSubClass: "",

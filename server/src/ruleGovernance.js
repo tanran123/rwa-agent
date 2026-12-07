@@ -9,12 +9,13 @@ import { declaredRefs } from "./refData.js";
 import { resolveVersionRef } from "./ruleVersion.js";
 import { assertRevision, latestConfigRevision, recordRevision } from "./configAudit.js";
 import { clearExposureCache } from "./exposureCache.js";
+import { mappingTargetErrors } from "./mappingTargets.js";
 export { assertRevision, latestConfigRevision, recordRevision };
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const {
-  validateDataMapping, validateProductRegistry, validateRuleDocument, validateRulePair
+  validateDataMapping, validateDataStandard, validateProductRegistry, validateRuleDocument, validateRulePair
 } = require(path.join(root, "server/lib/ruleset-validator.cjs"));
 
 const KIND_LABELS = {
@@ -162,6 +163,7 @@ function docsFromDocuments(rows) {
   const sets = registryBody.default_rule_sets || {};
   const classificationRows = rows.filter((item) => item.kind === "exposure_classification");
   const weightRows = rows.filter((item) => item.kind === "risk_weight");
+  const standardRows = rows.filter((item) => item.kind === "data_standard");
   const pickDoc = (list, ref) => {
     const named = ref ? list.find((item) => item.name === ref) : null;
     if (named) return named;
@@ -177,6 +179,7 @@ function docsFromDocuments(rows) {
     registry: registryRow ? { id: registryRow.id, name: registryRow.name, docVersion: registryRow.doc_version, doc: registryBody } : null,
     classification: wrap(pickDoc(classificationRows, sets.classification_rule_ref)),
     weight: wrap(pickDoc(weightRows, sets.risk_weight_rule_ref)),
+    dataStandard: wrap(standardRows.slice().sort((left, right) => newer(right.doc_version, left.doc_version) ? -1 : 1)[0] || null),
     mappings: rows.filter((item) => item.kind === "data_mapping").map((item) => ({
       id: item.id, name: item.name, docVersion: item.doc_version, doc: documentOf(item.body) || {}
     }))
@@ -252,11 +255,17 @@ function modulesOf(raw, framework) {
 
 
   const docErrors = [];
+  const targetDocs = raw.documents
+    .filter((row) => row.kind === "exposure_classification" || row.kind === "risk_weight")
+    .map((row) => documentOf(row.body) || {});
   raw.documents.forEach((row) => {
     const body = documentOf(row.body) || {};
     let list = [];
     if (row.kind === "product_registry") list = validateProductRegistry(body);
-    else if (row.kind === "data_mapping") list = validateDataMapping(body);
+    else if (row.kind === "data_mapping") {
+      list = validateDataMapping(body).concat(mappingTargetErrors(body, targetDocs));
+    }
+    else if (row.kind === "data_standard") list = validateDataStandard(body);
     else list = validateRuleDocument(body, { tables: raw.tables.map((item) => item.table_id), lists: raw.lists.map((item) => item.list_id) });
     if (list.length) {
       docErrors.push(...list.map((text) => row.kind + "/" + row.name + "：" + text));
@@ -285,6 +294,43 @@ function modulesOf(raw, framework) {
   raw.products.forEach((product) => {
     if (!(product.fields || []).length) productErrors.push(product.label + "：没有标准字段");
     if (!(product.mappings || []).length && !product.dataMappingRef) productErrors.push(product.label + "：没有映射配置引用");
+  });
+  // 产品目录是发布快照的派生数据，必须与产品注册文档保持一致，
+  // 否则旧快照会出现「注册已绑定数据标准、产品目录没有 standardCode」。
+  const registryDoc = raw.docs && raw.docs.registry && raw.docs.registry.doc;
+  const registryByFamily = new Map();
+  if (registryDoc && Array.isArray(registryDoc.product_mappings)) {
+    registryDoc.product_mappings.forEach((entry) => {
+      const family = String((entry && entry.product_family) || "");
+      if (!family) return;
+      const fields = new Map();
+      ((entry && entry.standard_fields) || []).forEach((field) => {
+        if (field && field.name) fields.set(String(field.name), String(field.standard_code || ""));
+      });
+      registryByFamily.set(family, fields);
+    });
+  }
+  const standardCodes = new Set(
+    ((raw.docs && raw.docs.dataStandard && raw.docs.dataStandard.doc && raw.docs.dataStandard.doc.standards) || [])
+      .map((standard) => String((standard && standard.standard_code) || ""))
+      .filter(Boolean)
+  );
+  raw.products.forEach((product) => {
+    const registryFields = registryByFamily.get(String(product.code || ""));
+    if (!registryFields) return;
+    (product.fields || []).forEach((field) => {
+      const code = String((field && field.code) || "");
+      const catalogStandard = String((field && field.standardCode) || "");
+      const registeredStandard = String(registryFields.get(code) || "");
+      if (registeredStandard && !catalogStandard) {
+        productErrors.push(product.label + "：字段 " + code + " 在注册文档中绑定了数据标准 " + registeredStandard + "，但产品目录没有 standardCode");
+      } else if (registeredStandard && catalogStandard && registeredStandard !== catalogStandard) {
+        productErrors.push(product.label + "：字段 " + code + " 的数据标准不一致（注册 " + registeredStandard + " / 目录 " + catalogStandard + "）");
+      }
+      if (catalogStandard && standardCodes.size && !standardCodes.has(catalogStandard)) {
+        productErrors.push(product.label + "：字段 " + code + " 引用的数据标准 " + catalogStandard + " 不存在");
+      }
+    });
   });
   productErrors.forEach((text) => errors.push(text));
   modules.push({

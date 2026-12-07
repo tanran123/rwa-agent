@@ -13,7 +13,6 @@ const error = ref("");
 const busy = ref(false);
 const form = ref(null);
 const editingId = ref("");
-const introOpen = ref(false);
 const tasks = ref([]);
 const total = ref(0);
 const page = ref(1);
@@ -227,17 +226,6 @@ function openTask(task) {
 <template>
   <p v-if="error" class="notice danger">{{ error }}</p>
 
-  <div class="task-intro">
-    <button type="button" class="btn xs" @click="introOpen = !introOpen">
-      {{ introOpen ? "收起说明" : "任务说明" }}
-    </button>
-    <span v-if="!introOpen" class="dim">每个季度一个主任务；点任务进入详情工作台。</span>
-    <p v-else class="notice info" style="margin: 8px 0 0">
-      每个季度是一个主任务。主任务创建时固定监管规则版本和机构；任务清单统计两个工作模块的子任务数量和进度，
-      点任务进入详情工作台，再在资本充足率或流动性模块下新增子任务。
-    </p>
-  </div>
-
   <div class="panel task-filters">
     <div class="panel-body">
       <div class="task-filter-row">
@@ -321,7 +309,7 @@ function openTask(task) {
       <div class="panel">
         <div class="panel-head">
           <h3>任务清单</h3>
-          <span class="sub">共 {{ total }} 个主任务 · 按基准日从新到旧、同基准日按创建时间排序</span>
+          <span class="sub">共 {{ total }} 个主任务，按基准日从新到旧、同基准日按创建时间排序</span>
           <span class="spacer"></span>
           <button type="button" class="btn sm primary" @click="openCreate">新建主任务</button>
         </div>
@@ -338,7 +326,7 @@ function openTask(task) {
           <table v-else class="tbl compact">
             <thead>
               <tr>
-                <th>主任务</th><th>监管版本 · 机构</th><th>状态</th>
+                <th>主任务</th><th>监管版本与机构</th><th>状态</th>
                 <th>资本充足率</th><th>流动性</th><th>更新时间</th><th>操作</th>
               </tr>
             </thead>
@@ -352,11 +340,11 @@ function openTask(task) {
                     style="margin-left: 6px"
                     title="本清单内还有同名任务，请按监管版本、机构和基准日区分"
                   >同名任务</span>
-                  <div class="dim" style="font-size: 10.5px">{{ task.id }} · 基准日 {{ task.baseDate }}</div>
+                  <div class="dim" style="font-size: 10.5px">{{ task.id }}，基准日 {{ task.baseDate }}</div>
                 </td>
                 <td>
-                  {{ task.version }}
-                  <div class="dim" style="font-size: 10.5px">{{ task.institution }} · {{ task.jurisdiction }}</div>
+                  <span class="pg-code-sm">{{ task.version }}</span>
+                  <div class="dim" style="font-size: 10.5px">{{ task.institution }}，{{ task.jurisdiction }}</div>
                 </td>
                 <td>
                   <span class="tag" :class="(TASK_STATUS[task.status] || {}).tone || 'muted'">
@@ -365,7 +353,7 @@ function openTask(task) {
                 </td>
                 <td>
                   <div v-if="task.capitalCount" style="min-width: 110px">
-                    <div class="dim" style="font-size: 11px">已归档 {{ task.archivedCount }} / {{ task.capitalCount }} · {{ capitalPercent(task) }}%</div>
+                    <div class="dim" style="font-size: 11px">已归档 {{ task.archivedCount }} / {{ task.capitalCount }}，{{ capitalPercent(task) }}%</div>
                     <div class="progress" :class="{ ok: capitalPercent(task) === 100 }">
                       <i :style="{ width: capitalPercent(task) + '%' }"></i>
                     </div>

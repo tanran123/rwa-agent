@@ -152,14 +152,13 @@ function toggleOrg(id, all) {
   <p v-if="note" class="notice info">{{ note }}</p>
   <AsyncView ref="view" :load="load">
     <template #default="{ data }">
-      <div class="inline-fields" style="margin-bottom: 12px">
-        <button type="button" class="btn sm primary" @click="create(data.roles)">＋ 新增用户</button>
-        <span class="sub">{{ data.users.length }} 个账号 · 角色 {{ data.roles.length }} 个</span>
-      </div>
       <div class="panel">
         <div class="panel-head">
           <h3>账号列表</h3>
-          <span class="sub">当前登录：{{ me.name }}（{{ me.username }}）· {{ me.roleName }}</span>
+          <span class="sub">当前登录：{{ me.name }}（{{ me.username }}），{{ me.roleName }}</span>
+          <span class="spacer"></span>
+          <span class="sub">{{ data.users.length }} 个账号，角色 {{ data.roles.length }} 个</span>
+          <button type="button" class="btn sm primary" @click="create(data.roles)">＋ 新增用户</button>
         </div>
         <div class="panel-body tight">
           <table class="tbl compact">
@@ -170,7 +169,7 @@ function toggleOrg(id, all) {
               <tr v-for="row in data.users" :key="row.id">
                 <td>
                   <strong>{{ row.name }}</strong>
-                  <div class="mono dim">{{ row.username }} · {{ row.email || "—" }}</div>
+                  <div class="mono dim">{{ row.username }} / {{ row.email || "—" }}</div>
                 </td>
                 <td><span class="tag" :class="row.roleId === 'R0' ? 'brand' : 'muted'">{{ row.roleName || "未分配" }}</span></td>
                 <td>{{ row.dept || "—" }}</td>

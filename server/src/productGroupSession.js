@@ -86,10 +86,9 @@ export function sessionScopeMatches(session, { version, family, groupId }) {
     && String(session.group_id) === String(groupId || "");
 }
 
-export function sessionOwnerMatches(session, owner) {
-  if (!owner) return true;
-  return String(session.owner || "") === String(owner);
-}
+// 归属判定抽到纯模块，便于单测直接 import（避免把连接池拉进测试进程）。
+// 这里 re-export，保持既有调用方 `import { sessionOwnerMatches }` 不变。
+export { sessionOwnerMatches } from "./sessionOwner.js";
 
 export function beginRun(sessionId) {
   const id = String(sessionId || "");

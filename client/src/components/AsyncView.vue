@@ -21,8 +21,15 @@ async function run() {
   }
 }
 
+function setData(next) {
+  if (next == null) return;
+  data.value = next;
+  error.value = "";
+  loading.value = false;
+}
+
 onMounted(run);
-defineExpose({ reload: run, data });
+defineExpose({ reload: run, setData, data });
 </script>
 
 <template>

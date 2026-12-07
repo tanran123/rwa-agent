@@ -1,9 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { applyMeasureChoices, classifyMeasure, detectMeasureProducts, fetchMeasure, mapMeasureFields, saveMeasureRun, uploadWorkbook, weightMeasure } from "@/api/batch";
+import { applyMeasureChoices, classifyMeasure, detectMeasureProducts, fetchMeasure, fetchMeasureImportBatch, fetchMeasureProductCatalog, mapMeasureFields, measureTemplateUrl, saveMeasureRun, uploadWorkbook, weightMeasure } from "@/api/batch";
 import { archiveSubtask, fetchTask } from "@/api/tasks";
 import Drawer from "@/components/Drawer.vue";
+import MeasureIssueTable from "@/components/measure/MeasureIssueTable.vue";
+import MeasureProductPicker from "@/components/measure/MeasureProductPicker.vue";
 import { fetchProductStandardProducts } from "@/api/product";
 import { useContext } from "@/composables/useContext";
 import { askConfirm } from "@/utils/confirm";
@@ -16,6 +18,7 @@ const pack = ref(null);
 const error = ref("");
 const taskCtx = ref(null);
 const snapshotId = computed(() => (taskCtx.value && taskCtx.value.task && taskCtx.value.task.snapshotId) || "");
+const taskSnapshotMissing = computed(() => !!taskCtx.value && !snapshotId.value);
 const taskError = ref("");
 const archiveError = ref("");
 const step = ref(1);
@@ -45,8 +48,22 @@ const amountColumn = ref("");
 const productModelError = ref("");
 const mappingModelError = ref("");
 const mappingDiagnostics = ref(null);
-const importBlocked = computed(() => !imported.value || imported.value.rows === 0 || imported.value.amountMatched === false);
+const importBlocked = computed(() => {
+  if (!imported.value || imported.value.rows === 0) return true;
+  if (imported.value.template) return Number((importValidation.value && importValidation.value.summary && importValidation.value.summary.error) || 0) > 0;
+  return imported.value.amountMatched === false;
+});
 const configuredProducts = ref([]);
+const productCatalog = ref([]);
+const catalogSource = ref("");
+const catalogLoading = ref(false);
+const selectedProducts = ref([]);
+const templateDownloaded = ref(false);
+const templateMeta = ref(null);
+const importIssues = ref([]);
+const importValidation = ref(null);
+const importBatchId = ref("");
+const productBySheet = ref({});
 const choiceId = ref("");
 const autoProduct = ref({});
 const autoColumn = ref({});
@@ -61,8 +78,8 @@ let draftReady = false;
 let draftTimer = null;
 const steps = [
   "选择计量范围",
-  "导入 Excel 债项明细",
-  "识别产品类型",
+  "选择产品并下载模板",
+  "导入模板数据",
   "字段映射确认",
   "执行暴露分类",
   "执行风险权重",
@@ -150,6 +167,170 @@ const versionProducts = computed(() => {
 });
 const productFieldCount = computed(() => versionProducts.value.reduce((sum, item) => sum + ((item.fields || []).length || Number(item.fieldCount || 0)), 0));
 const productChoices = computed(() => (versionProducts.value.length ? versionProducts.value : configuredProducts.value));
+const selectedCatalogProducts = computed(() => productCatalog.value.filter((product) => selectedProducts.value.includes(product.code)));
+const templateReady = computed(() => !!selectedProducts.value.length && productCatalog.value.length > 0 && !selectedCatalogProducts.value.some((product) => product.readiness && product.readiness.status === "blocked"));
+async function loadProductCatalog() {
+  const version = scopeVersion.value;
+  if (!version) return;
+  catalogLoading.value = true;
+  try {
+    const data = await fetchMeasureProductCatalog({
+      version,
+      jurisdiction: session.jurisdiction,
+      snapshotId: snapshotId.value
+    });
+    productCatalog.value = Array.isArray(data.products) ? data.products : [];
+    catalogSource.value = data.source || "";
+    selectedProducts.value = selectedProducts.value.filter((code) => productCatalog.value.some((product) => product.code === code));
+  } catch (err) {
+    stepError.value = err.message || "产品配置没有读到";
+    productCatalog.value = [];
+  } finally {
+    catalogLoading.value = false;
+  }
+}
+function resetImportState() {
+  uploadId.value = "";
+  choiceId.value = "";
+  imported.value = null;
+  importIssues.value = [];
+  importValidation.value = null;
+  importBatchId.value = "";
+  productBySheet.value = {};
+  templateMeta.value = null;
+  mapOk.value = false;
+  classified.value = false;
+  weighted.value = false;
+  autoProduct.value = {};
+  autoColumn.value = {};
+}
+async function setSelectedProducts(list) {
+  const next = Array.isArray(list) ? list : [];
+  if (JSON.stringify(next) === JSON.stringify(selectedProducts.value)) return;
+  if (uploadId.value || imported.value) {
+    const yes = await askConfirm("修改产品范围会清空当前导入数据和计量进度，是否继续？", {
+      title: "重新选择产品",
+      confirmText: "清空并重选",
+      cancelText: "取消",
+      danger: true
+    });
+    if (!yes) return;
+    resetImportState();
+  }
+  selectedProducts.value = next;
+  templateDownloaded.value = false;
+  templateMeta.value = null;
+}
+function downloadTemplate() {
+  if (taskSnapshotMissing.value) {
+    stepError.value = "正式计量任务没有绑定已发布配置快照，不能生成模板。";
+    return;
+  }
+  if (!selectedProducts.value.length) {
+    stepError.value = "请先选择本次计划导入的产品。";
+    return;
+  }
+  const blocked = selectedCatalogProducts.value.filter((product) => product.readiness && product.readiness.status === "blocked");
+  if (blocked.length) {
+    stepError.value = "以下产品配置不完整，不能生成模板：" + blocked.map((product) => product.code).join("、");
+    return;
+  }
+  const url = measureTemplateUrl({
+    version: scopeVersion.value,
+    jurisdiction: session.jurisdiction,
+    snapshotId: snapshotId.value,
+    products: selectedProducts.value
+  });
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "RWA计量模板.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  templateDownloaded.value = true;
+  stepError.value = "";
+}
+const sheetProductRows = computed(() => {
+  const sheets = (intake.value && intake.value.sheets) || [];
+  return sheets.map((sheet) => ({
+    sheet,
+    product: productBySheet.value[sheet] || "",
+    rows: ((intake.value && intake.value.loans) || []).filter((loan) => (loan.sheet || (loan.raw && loan.raw.sheet) || "") === sheet).length
+  }));
+});
+const productScopeRows = computed(() => {
+  if (imported.value && !imported.value.template) return [];
+  const loans = (intake.value && intake.value.loans) || [];
+  const selectedSet = new Set(selectedProducts.value);
+  const rows = selectedCatalogProducts.value.map((product) => {
+    const sheet = Object.keys(productBySheet.value).find((name) => productBySheet.value[name] === product.code) || "";
+    const rowCount = sheet
+      ? loans.filter((loan) => (loan.sheet || (loan.raw && loan.raw.sheet) || "") === sheet).length
+      : 0;
+    let status = "pending";
+    if (imported.value) {
+      if (!sheet) status = "missing";
+      else if (!rowCount) status = "empty";
+      else status = "ok";
+    }
+    return {
+      key: "p:" + product.code,
+      extra: false,
+      product: product,
+      productLabel: product.label,
+      productCode: product.code,
+      fieldCount: (product.readiness && product.readiness.templateFieldCount) || (product.fields || []).length,
+      sheet: sheet,
+      expectedSheet: product.code,
+      rowCount: rowCount,
+      status: status
+    };
+  });
+  if (imported.value) {
+    sheetProductRows.value.forEach((row) => {
+      if (row.product && selectedSet.has(row.product)) return;
+      const product = productCatalog.value.find((item) => item.code === row.product) || null;
+      rows.push({
+        key: "s:" + row.sheet,
+        extra: true,
+        product: product,
+        productLabel: product ? product.label : "未归属",
+        productCode: product ? product.code : "",
+        fieldCount: product ? ((product.readiness && product.readiness.templateFieldCount) || (product.fields || []).length) : null,
+        sheet: row.sheet,
+        expectedSheet: "",
+        rowCount: row.rows,
+        status: product ? "extra" : "unassigned"
+      });
+    });
+  }
+  return rows;
+});
+const missingProductSheets = computed(() => productScopeRows.value.filter((row) => row.status === "missing"));
+const unassignedProductSheets = computed(() => productScopeRows.value.filter((row) => row.status === "unassigned"));
+const PRODUCT_SCOPE_STATUS = {
+  pending: { label: "待导入", tone: "muted" },
+  ok: { label: "已对应", tone: "ok" },
+  empty: { label: "Sheet 为空", tone: "warn" },
+  missing: { label: "缺少 Sheet", tone: "danger" },
+  unassigned: { label: "未归属", tone: "danger" },
+  extra: { label: "多出产品", tone: "warn" }
+};
+function productScopeStatus(row) {
+  return PRODUCT_SCOPE_STATUS[row.status] || PRODUCT_SCOPE_STATUS.pending;
+}
+async function setSheetProduct(sheet, code) {
+  stepError.value = "";
+  productBySheet.value = Object.assign({}, productBySheet.value, { [sheet]: code });
+  mapOk.value = false;
+  classified.value = false;
+  weighted.value = false;
+  try {
+    await applyChoices();
+  } catch (err) {
+    stepError.value = err.message || "产品归属没有重新计算";
+  }
+}
 const unrecognizedLoans = computed(() => ((intake.value && intake.value.loans) || []).filter((loan) => !loan.product));
 const loansForProduct = computed(() => {
   const loans = (intake.value && intake.value.loans) || [];
@@ -240,6 +421,21 @@ function rememberChoices(book) {
 function replacePack(book) {
   if (book.uploadId) uploadId.value = book.uploadId;
   if (book.choiceId) choiceId.value = book.choiceId;
+  if (book.importBatchId) importBatchId.value = book.importBatchId;
+  if (book.validation) {
+    importValidation.value = book.validation;
+    importIssues.value = book.validation.issues || [];
+  }
+  if (book.templateMeta) templateMeta.value = book.templateMeta;
+  if (book.templateMeta && book.templateMeta.productBySheet) productBySheet.value = book.templateMeta.productBySheet;
+  if (imported.value && book.validation) {
+    imported.value = Object.assign({}, imported.value, {
+      errors: Number(book.validation.summary && book.validation.summary.error) || 0,
+      warnings: Number(book.validation.summary && book.validation.summary.warning) || 0,
+      productBySheet: productBySheet.value,
+      importBatchId: importBatchId.value
+    });
+  }
   pack.value = book;
   const read = book.sheetsRead || [];
   if (read.length > 1) sheet.value = "";
@@ -335,6 +531,9 @@ async function applyChoices() {
       version: (currentVersion.value && currentVersion.value.version) || "",
       jurisdiction: session.jurisdiction,
       snapshotId: snapshotId.value,
+      templateMode: selectedProducts.value.length > 0,
+      selectedProducts: selectedProducts.value.slice(),
+      productBySheet: productBySheet.value,
       products: productsBody,
       columns
     }));
@@ -389,6 +588,10 @@ async function fillMappings() {
       headerRow: headerRow.value,
       version: (currentVersion.value && currentVersion.value.version) || "",
       jurisdiction: session.jurisdiction,
+      snapshotId: snapshotId.value,
+      templateMode: selectedProducts.value.length > 0,
+      selectedProducts: selectedProducts.value.slice(),
+      productBySheet: productBySheet.value,
       products,
       columns
     }));
@@ -468,23 +671,47 @@ async function runWeight() {
 
 async function finish(n) {
   if (n === 2) {
-    if (uploadId.value && !sheetScopeMatches()) {
-      const reread = await rereadSheet();
-      if (!reread) return;
+    if (taskSnapshotMissing.value) {
+      stepError.value = "正式计量任务没有绑定已发布配置快照，不能生成模板或执行计量。请先在任务中绑定配置快照。";
+      return;
     }
-    try { await detectProducts(); } catch (err) { return; }
+    if (!selectedProducts.value.length) {
+      stepError.value = "请先选择本次计划导入的产品。";
+      return;
+    }
+    if (!templateReady.value) {
+      stepError.value = "选中的产品存在配置不完整项，请先处理后再进入导入。";
+      return;
+    }
+    done.value = { ...done.value, 2: true };
+    step.value = 3;
+    return;
   }
-  if (n === 3 || n === 4) {
-    if (n === 3 && unrecognizedLoans.value.length) return;
-    try { await applyChoices(); } catch (err) { return; }
-    if (n === 3) {
-      try { await fillMappings(); } catch (err) { return; }
+  if (n === 3) {
+    if (imported.value && imported.value.template && missingProductSheets.value.length) {
+      stepError.value = "以下产品在文件中没有数据 Sheet：" + missingProductSheets.value.map((row) => row.productLabel).join("、");
+      return;
     }
+    try { await applyChoices(); } catch (err) { return; }
+    if (importBlocked.value) {
+      stepError.value = "导入数据仍有阻断错误，请先修复后再进入字段映射。";
+      return;
+    }
+    try { await fillMappings(); } catch (err) { return; }
+    classified.value = false;
+    weighted.value = false;
+  }
+  if (n === 4) {
+    try { await applyChoices(); } catch (err) { return; }
     classified.value = false;
     weighted.value = false;
   }
   if (n === 9) {
     if (saving.value) return;
+    if (taskCtx.value && !snapshotId.value) {
+      saveError.value = "正式计量任务没有绑定已发布配置快照，不能写入正式批次。";
+      return;
+    }
     if (resultGap.value.blocked) {
       saveError.value = resultGap.value.missingEad
         ? "还有 " + resultGap.value.missingEad + " 笔没有 EAD。请在第七步核对产品 EAD 配置后再写入正式批次。"
@@ -507,7 +734,11 @@ async function finish(n) {
         uploadId: uploadId.value,
         choiceId: choiceId.value,
         taskId: taskCtx.value ? taskCtx.value.task.id : "",
-        snapshotId: snapshotId.value
+        snapshotId: snapshotId.value,
+        importBatchId: importBatchId.value,
+        templateId: templateMeta.value ? templateMeta.value.templateId : "",
+        templateFingerprint: templateMeta.value ? templateMeta.value.templateFingerprint : "",
+        requestId: importBatchId.value || ""
       });
       savedId.value = saved.id;
       if (taskCtx.value) {
@@ -561,7 +792,16 @@ function applyBook(book) {
   replacePack(book);
   if (book.headerRow) headerRow.value = Number(book.headerRow);
   if (book.amountColumn) amountColumn.value = book.amountColumn;
+  importValidation.value = book.validation || null;
+  importIssues.value = (book.validation && book.validation.issues) || [];
+  importBatchId.value = book.importBatchId || "";
+  templateMeta.value = book.templateMeta || null;
+  productBySheet.value = (book.templateMeta && book.templateMeta.productBySheet) || (book.template && book.template.productBySheet) || {};
+  if (book.templateMeta && Array.isArray(book.templateMeta.selectedProducts) && book.templateMeta.selectedProducts.length) {
+    selectedProducts.value = book.templateMeta.selectedProducts.slice();
+  }
   const loans = (book.intake && book.intake.loans) || [];
+  const validation = importValidation.value || {};
   imported.value = {
     source: book.filename || book.sourceFile || fileName.value || "上传的工作簿",
     rows: loans.length,
@@ -571,7 +811,12 @@ function applyBook(book) {
     fieldAnomaly: loans.filter((loan) => loan.anomaly).length,
     missing: loans.filter((loan) => !loan.product || loan.anomaly).length,
     amountColumn: book.amountColumn || "",
-    amountMatched: book.amountMatched !== false
+    amountMatched: book.amountMatched !== false,
+    template: !!book.templateMode,
+    errors: Number(validation.summary && validation.summary.error) || 0,
+    warnings: Number(validation.summary && validation.summary.warning) || 0,
+    importBatchId: importBatchId.value,
+    productBySheet: productBySheet.value
   };
   pendingFile.value = null;
   pendingSheets.value = [];
@@ -598,7 +843,9 @@ async function loadFile(event) {
       amountColumn: "",
       version: (currentVersion.value && currentVersion.value.version) || "",
       jurisdiction: session.jurisdiction,
-      snapshotId: snapshotId.value
+      snapshotId: snapshotId.value,
+      templateMode: selectedProducts.value.length > 0,
+      selectedProducts: selectedProducts.value.slice()
     }));
   } catch (err) {
     readError.value = err.message || "工作簿没有读出来";
@@ -633,7 +880,9 @@ async function rereadPending() {
       amountColumn: amountColumn.value,
       version: (currentVersion.value && currentVersion.value.version) || "",
       jurisdiction: session.jurisdiction,
-      snapshotId: snapshotId.value
+      snapshotId: snapshotId.value,
+      templateMode: selectedProducts.value.length > 0,
+      selectedProducts: selectedProducts.value.slice()
     }));
     return true;
   } catch (err) {
@@ -738,7 +987,7 @@ watch(() => [session.orgId, session.baseDate, session.orgs.length], () => {
 function draftKey() {
   const task = route.query.task ? String(route.query.task) : "";
   const sub = route.query.sub ? String(route.query.sub) : "";
-  return "rwa-wizard-draft:" + (task ? task + ":" + sub : "standalone");
+  return "rwa-wizard-draft-v11:" + (task ? task + ":" + sub : "standalone");
 }
 function draftPayload() {
   return {
@@ -758,7 +1007,11 @@ function draftPayload() {
     amountColumn: amountColumn.value,
     eadProduct: eadProduct.value,
     autoProduct: autoProduct.value,
-    autoColumn: autoColumn.value
+    autoColumn: autoColumn.value,
+    selectedProducts: selectedProducts.value,
+    templateDownloaded: templateDownloaded.value,
+    templateMeta: templateMeta.value,
+    importBatchId: importBatchId.value
   };
 }
 function persistDraft() {
@@ -775,7 +1028,7 @@ function scheduleDraft() {
   draftTimer = setTimeout(persistDraft, 400);
 }
 watch(
-  [step, done, batchName, uploadId, choiceId, mapOk, classified, weighted, fileName, sheet, headerRow, amountColumn, eadProduct, autoProduct, autoColumn],
+  [step, done, batchName, uploadId, choiceId, mapOk, classified, weighted, fileName, sheet, headerRow, amountColumn, eadProduct, autoProduct, autoColumn, selectedProducts, templateDownloaded, templateMeta, importBatchId],
   scheduleDraft,
   { deep: true }
 );
@@ -792,6 +1045,11 @@ function resetAfterLostUpload() {
   weighted.value = false;
   autoProduct.value = {};
   autoColumn.value = {};
+  imported.value = null;
+  importIssues.value = [];
+  importValidation.value = null;
+  importBatchId.value = "";
+  productBySheet.value = {};
 }
 async function restoreDraft() {
   let draft = null;
@@ -835,6 +1093,20 @@ async function restoreDraft() {
     eadProduct.value = draft.eadProduct || "";
     autoProduct.value = draft.autoProduct && typeof draft.autoProduct === "object" ? draft.autoProduct : {};
     autoColumn.value = draft.autoColumn && typeof draft.autoColumn === "object" ? draft.autoColumn : {};
+    selectedProducts.value = Array.isArray(draft.selectedProducts) ? draft.selectedProducts.slice() : [];
+    templateDownloaded.value = !!draft.templateDownloaded;
+    templateMeta.value = draft.templateMeta || null;
+    importBatchId.value = draft.importBatchId || "";
+    if (importBatchId.value && !uploadId.value) {
+      try {
+        const importedBatch = await fetchMeasureImportBatch(importBatchId.value);
+        importValidation.value = { issues: importedBatch.rows.flatMap((row) => row.issues || []), summary: importedBatch.summary || {} };
+        importIssues.value = importValidation.value.issues;
+        productBySheet.value = importedBatch.productBySheet || {};
+      } catch (err) {
+        importBatchId.value = "";
+      }
+    }
     if (uploadId.value) {
       try {
         await restoreUploadedBook();
@@ -874,6 +1146,9 @@ async function restoreUploadedBook() {
     version: (currentVersion.value && currentVersion.value.version) || "",
     jurisdiction: session.jurisdiction,
     snapshotId: snapshotId.value,
+    templateMode: selectedProducts.value.length > 0,
+    selectedProducts: selectedProducts.value.slice(),
+    productBySheet: productBySheet.value,
     products: productsBody,
     columns
   });
@@ -905,9 +1180,19 @@ watch(scopeVersion, async (version) => {
   try {
     const list = await fetchProductStandardProducts(version);
     configuredProducts.value = (list || []).filter((item) => item.ruleVersion === version);
+    selectedProducts.value = [];
+    templateDownloaded.value = false;
+    templateMeta.value = null;
+    await loadProductCatalog();
   } catch (err) {
     stepError.value = "该版本的产品标准字段没有读到";
   }
+});
+watch(() => snapshotId.value, () => {
+  selectedProducts.value = [];
+  templateDownloaded.value = false;
+  templateMeta.value = null;
+  loadProductCatalog();
 });
 onMounted(async () => {
   batchName.value = suggestedName();
@@ -916,6 +1201,7 @@ onMounted(async () => {
     const [book, list] = await Promise.all([fetchMeasure(), fetchProductStandardProducts(scopeVersion.value)]);
     configuredProducts.value = (list || []).filter((item) => item.ruleVersion === scopeVersion.value);
     replacePack(book);
+    await loadProductCatalog();
     await restoreDraft();
   } catch (err) {
     error.value = (err.response && err.response.data && err.response.data.error) || "计量数据没有读到";
@@ -996,16 +1282,85 @@ onMounted(async () => {
     </div>
 
     <div v-else-if="step === 2" class="panel">
-      <div class="panel-head"><h3>第二步：导入 Excel 债项明细</h3><span class="sub">选择工作表、识别表头及数据区域、预览原始数据、映射至产品标准字段</span></div>
+      <div class="panel-head"><h3>第二步：选择产品并下载模板</h3><span class="sub">先确定本次导入的产品范围，再下载带字段和数据标准的 Excel 模板</span></div>
       <div class="panel-body">
+        <div class="notice info"><span class="ni">i</span><div>模板由当前监管版本或任务配置快照的产品配置生成。每个产品一个数据 Sheet，字段来自产品标准字段，字段数据标准来自数据标准文档。正式计量任务必须使用已发布快照。</div></div>
+        <div v-if="taskSnapshotMissing" class="notice danger"><span class="ni">!</span><div>当前主任务没有绑定已发布配置快照。正式计量不能回退到当前可编辑版本，请先在任务中绑定快照后再生成模板。</div></div>
+        <div v-if="templateDownloaded" class="notice ok"><span class="ni">✓</span><div>模板已下载。填写完成后进入下一步导入；如果修改了产品范围，请重新下载模板。</div></div>
+        <div v-else class="notice warn"><span class="ni">!</span><div>建议先下载模板并按模板填写。未下载模板也可以导入，但字段自动映射效果取决于表头是否与标准字段一致。</div></div>
+        <MeasureProductPicker
+          v-if="!taskSnapshotMissing"
+          :products="productCatalog"
+          :selected="selectedProducts"
+          :loading="catalogLoading"
+          @update:selected="setSelectedProducts"
+          @download="downloadTemplate"
+        />
+        <div class="notice info" style="margin-top: 12px">
+          <span class="ni">i</span>
+          <div>配置来源：{{ catalogSource === "snapshot" ? "任务快照" : "当前版本" }}<template v-if="snapshotId"> · <span class="mono">{{ snapshotId }}</span></template></div>
+        </div>
+        <div v-if="stepError" class="notice danger"><span class="ni">!</span><div>{{ stepError }}</div></div>
+        <div class="btn-group" style="margin-top: 12px">
+          <button type="button" class="btn primary" :disabled="taskSnapshotMissing || !selectedProducts.length || !templateReady" @click="finish(2)">下一步：导入模板数据 →</button>
+          <button type="button" class="btn" :disabled="taskSnapshotMissing || !selectedProducts.length" @click="downloadTemplate">重新下载模板</button>
+          <button type="button" class="btn" @click="step = 1">← 返回计量范围</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="step === 3" class="panel">
+      <div class="panel-head"><h3>第三步：导入模板数据</h3><span class="sub">按模板 Sheet 归属产品，导入后先检查数据质量，再进入字段映射</span></div>
+      <div class="panel-body">
+        <div v-if="!imported || imported.template" class="panel" style="margin-bottom: 12px">
+          <div class="panel-head">
+            <h3>本次导入的产品范围</h3>
+            <span class="sub">模板应一个产品一个数据 Sheet；Sheet 名称被修改后可在这里重新指定产品</span>
+          </div>
+          <div class="panel-body tight">
+            <div class="table-wrap">
+              <table class="tbl compact">
+                <thead>
+                  <tr><th>产品族</th><th>产品代码</th><th>模板字段</th><th>数据 Sheet</th><th>行数</th><th>状态</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in productScopeRows" :key="row.key">
+                    <td>
+                      <b>{{ row.productLabel }}</b>
+                      <span v-if="row.productCode" class="mono dim"> · {{ row.productCode }}</span>
+                    </td>
+                    <td>{{ row.product ? ((row.product.productCodes || []).length + " 个") : "—" }}</td>
+                    <td>{{ row.fieldCount == null ? "—" : row.fieldCount }}</td>
+                    <td>
+                      <select
+                        v-if="imported && row.sheet"
+                        :value="row.productCode"
+                        @change="setSheetProduct(row.sheet, $event.target.value)"
+                      >
+                        <option value="">请选择</option>
+                        <option v-for="product in selectedCatalogProducts" :key="product.code" :value="product.code">{{ product.label }}（{{ product.code }}）</option>
+                      </select>
+                      <span v-else class="mono dim">{{ row.sheet || row.expectedSheet || "—" }}</span>
+                    </td>
+                    <td>{{ imported ? row.rowCount : "—" }}</td>
+                    <td><span class="tag" :class="productScopeStatus(row).tone">{{ productScopeStatus(row).label }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-if="unassignedProductSheets.length" class="hint">
+              文件里有 {{ unassignedProductSheets.length }} 个 Sheet 未归属产品：{{ unassignedProductSheets.map((row) => row.sheet).join("、") }}。可在上表选择产品，或忽略。
+            </p>
+          </div>
+        </div>
         <template v-if="!imported">
           <div v-if="reading" class="loading"><span class="spin"></span>正在读取</div>
           <div v-if="readError" class="notice danger"><span class="ni">!</span><div>{{ readError }}</div></div>
-          <div class="notice info"><span class="ni">i</span><div>上传自己的 .xlsx 或 .xlsm。读到后可以选择工作表，表头行默认第 1 行，可以改。产品识别看 Product Code、GL A/C No.、Facility Type。标准字段按字段名称、字段编码或已配置的来源列对上，对不上的列在第四步标成未匹配。</div></div>
+          <div class="notice info"><span class="ni">i</span><div>请上传按第二步模板填写的 .xlsx 文件。每个产品一个数据 Sheet，Sheet 名称对应产品族；第 1 行是中文表头，第 2 行是隐藏字段编码。模板模式不再调用产品识别模型，字段按编码、数据标准和名称自动映射。</div></div>
           <label class="upload-box">
             <strong>点击选择 Excel 文件</strong>
-            <span>支持 .xlsx / .xlsm{{ fileName ? " · 已选择 " + fileName : "" }}</span>
-            <input type="file" accept=".xlsx,.xlsm" hidden @change="loadFile" />
+            <span>支持 .xlsx{{ fileName ? " · 已选择 " + fileName : "" }}</span>
+            <input type="file" accept=".xlsx" hidden @change="loadFile" />
           </label>
         </template>
         <template v-else>
@@ -1039,8 +1394,8 @@ onMounted(async () => {
             </div>
           </div>
           <div v-if="truncated" class="notice warn"><span class="ni">!</span><div>这个工作表超过 2000 行，这次只读了前 2000 行。</div></div>
-          <div class="notice ok"><span class="ni">✓</span><div>已从「{{ sheetsLabel || "全部明细" }}」读取 {{ imported.rows }} 行，表头 {{ imported.cols }} 列。来源：{{ imported.source }}。识别产品只用这次读入的工作表。</div></div>
-          <div v-if="uploadId" class="grid c3" style="margin-bottom: 12px">
+          <div class="notice ok"><span class="ni">✓</span><div>已从「{{ sheetsLabel || "全部明细" }}」读取 {{ imported.rows }} 行，表头 {{ imported.cols }} 列。来源：{{ imported.source }}。<template v-if="imported.template">模板导入批次 <span class="mono">{{ imported.importBatchId || "—" }}</span>，产品归属按数据 Sheet 确定。</template><template v-else>识别产品只用这次读入的工作表。</template></div></div>
+          <div v-if="uploadId && !imported.template" class="grid c3" style="margin-bottom: 12px">
             <div class="field"><label>工作表</label>
               <select v-if="intake.sheets.length" :value="sheet" :disabled="reading" @change="onSheetPick($event.target.value)">
                 <option v-if="intake.sheets.length > 1" value="">全部明细</option>
@@ -1060,13 +1415,13 @@ onMounted(async () => {
               <label class="btn">换一个文件<input type="file" accept=".xlsx,.xlsm" hidden @change="loadFile" /></label>
             </div>
           </div>
-          <div class="grid c4" style="margin-bottom: 14px">
+          <div class="grid c3" style="margin-bottom: 14px">
             <div class="kpi accent"><div class="k-label">导入总记录数</div><div class="k-value">{{ imported.rows }}</div><div class="k-foot">工作表 {{ sheetsLabel }}</div></div>
-            <div class="kpi"><div class="k-label">字段映射成功</div><div class="k-value">{{ imported.ok }}</div><div class="k-foot">覆盖率 {{ Math.round(imported.ok / imported.rows * 100) }}%</div></div>
-            <div class="kpi"><div class="k-label">产品待识别</div><div class="k-value sm">{{ imported.productMissing }}</div><div class="k-foot">在第 3 步处理</div></div>
-            <div class="kpi"><div class="k-label">字段异常</div><div class="k-value sm">{{ imported.fieldAnomaly }}</div><div class="k-foot">在第 4 步处理</div></div>
-            <div class="kpi"><div class="k-label">待处理记录</div><div class="k-value sm">{{ imported.missing }}</div><div class="k-foot">{{ imported.amountMatched === false ? "金额列未识别，需调整读取方式" : "产品未识别或字段异常，可继续处理" }}</div></div>
+            <div class="kpi"><div class="k-label">阻断错误</div><div class="k-value sm">{{ imported.errors || 0 }}</div><div class="k-foot">必须修复后才能继续</div></div>
+            <div class="kpi"><div class="k-label">警告</div><div class="k-value sm">{{ imported.warnings || 0 }}</div><div class="k-foot">可人工确认后继续</div></div>
           </div>
+          <div v-if="imported.template" class="notice info"><span class="ni">i</span><div>模板模式已跳过产品自动识别。数据 Sheet 直接归属产品族，字段按隐藏字段编码、数据标准和中文表头自动映射。请先检查下方数据质量问题。</div></div>
+          <MeasureIssueTable v-if="imported.template" :issues="importIssues" />
           <div class="panel">
             <div class="panel-head"><h3>原始债项数据预览</h3><span class="sub">显示前 12 行</span></div>
             <div class="panel-body tight"><div class="table-wrap">
@@ -1098,7 +1453,7 @@ onMounted(async () => {
               </table>
             </div></div>
           </div>
-          <div v-if="imported.missing" class="panel" style="margin-top: 12px">
+          <div v-if="imported.missing && !imported.template" class="panel" style="margin-top: 12px">
             <div class="panel-head"><h3>识别出的异常数据（{{ imported.missing }}）</h3><span class="sub">必填字段缺失或不符合数据标准</span></div>
             <div class="panel-body tight"><div class="table-wrap">
               <table class="tbl compact">
@@ -1118,65 +1473,18 @@ onMounted(async () => {
           <div v-if="applying" class="loading"><span class="spin"></span>正在读取</div>
           <div v-if="stepError" class="notice danger"><span class="ni">!</span><div>{{ stepError }}</div></div>
           <div class="btn-group" style="margin-top: 12px">
-            <button type="button" class="btn primary" :disabled="applying || importBlocked" @click="finish(2)">{{ applying ? "正在识别产品" : "下一步：识别产品类型 →" }}</button>
-            <button type="button" class="btn" @click="imported = null">重新导入</button>
+            <button type="button" class="btn primary" :disabled="applying || importBlocked" @click="finish(3)">{{ applying ? "正在计算" : "下一步：字段映射确认 →" }}</button>
+            <button type="button" class="btn" @click="resetImportState()">重新导入</button>
           </div>
         </template>
       </div>
     </div>
 
-    <div v-else-if="step === 3" class="panel">
-      <div class="panel-head"><h3>第三步：识别产品类型</h3><span class="sub">每一组产品代码都交给模型，从已配置的产品里选。选错了可以改</span></div>
-      <div class="panel-body">
-        <div v-if="applying" class="loading"><span class="spin"></span>正在读取</div>
-        <div v-if="unrecognizedLoans.length" class="notice warn"><span class="ni">!</span><div>有 {{ unrecognizedLoans.length }} 笔模型没有对上已配置产品。请在「识别结果」里选择，选完才能进入字段映射。</div></div>
-        <div v-if="productModelError" class="notice warn">
-          <span class="ni">!</span>
-          <div>{{ productModelError }}<button type="button" class="btn xs" style="margin-left: 8px" :disabled="applying" @click="detectProducts">重试识别</button></div>
-        </div>
-        <div v-else class="notice ok"><span class="ni">✓</span><div>已识别全部 {{ intake.loans.length }} 笔。识别错了可以在「识别结果」里改选。</div></div>
-        <div class="grid c4" style="margin-bottom: 14px">
-          <div v-for="(count, code) in productStats" :key="code" class="kpi">
-            <div class="k-label">{{ code ? productLabel(code) : "未识别" }}</div>
-            <div class="k-value sm">{{ count }} 笔</div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="tbl compact">
-            <thead><tr><th>债项编号</th><th>客户名称</th><th>产品代码</th><th>识别结果</th><th>识别依据</th></tr></thead>
-            <tbody>
-              <tr v-for="loan in loansForProduct" :key="loan.id">
-                <td class="mono">{{ loan.id }}</td>
-                <td>{{ loan.name }}</td>
-                <td class="mono">{{ loan.raw.productCode || "（空）" }}</td>
-                <td>
-                  <select v-if="productChoices.length" :value="loan.product || ''" @change="pickProduct(loan, $event.target.value)">
-                    <option value="">请选择</option>
-                    <option v-if="loan.product && !productChoices.some((item) => item.code === loan.product)" :value="loan.product">{{ productLabel(loan.product) }}</option>
-                    <option v-for="item in productChoices" :key="item.code" :value="item.code">{{ item.label }}</option>
-                  </select>
-                  <input v-else :value="loan.product || ''" placeholder="没有产品配置，请填写" @change="pickProduct(loan, $event.target.value.trim())" />
-                  <span v-if="!loan.product" class="tag danger" style="margin-left: 6px">请选择</span>
-                </td>
-                <td class="dim">{{ loan.basis }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div v-if="stepError" class="notice danger"><span class="ni">!</span><div>{{ stepError }}</div></div>
-        <div v-if="applying" class="loading"><span class="spin"></span>正在读取</div>
-        <div class="btn-group" style="margin-top: 12px">
-          <button type="button" class="btn primary" :disabled="applying || unrecognizedLoans.length > 0" @click="finish(3)">{{ applying ? "正在对应字段" : "下一步：字段映射确认 →" }}</button>
-          <button type="button" class="btn" @click="step = 2">← 返回导入</button>
-        </div>
-      </div>
-    </div>
-
     <div v-else-if="step === 4" class="panel">
-      <div class="panel-head"><h3>第四步：字段映射确认</h3><span class="sub">按产品给出映射建议，确认后才进入暴露分类</span></div>
+      <div class="panel-head"><h3>第四步：字段映射确认</h3><span class="sub">模板字段自动映射，确认后才进入暴露分类</span></div>
       <div class="panel-body">
         <div v-if="applying" class="loading"><span class="spin"></span>正在读取</div>
-        <div class="notice info"><span class="ni">i</span><div>先读取该产品的标准字段，用字段名称、字段编码和来源列对表头。对不上的再交给模型，并附上各列抽样值，说明这些列用来做信用风险 RWA。模型给出的列可以改。仍然空着的字段视为没填。</div></div>
+        <div class="notice info"><span class="ni">i</span><div>模板模式优先按隐藏字段编码匹配标准字段，其次按数据标准编码和标准字段名称匹配；只有被改名、增列或删列的字段才交给模型建议。模型给出的列可以改，仍然空着的字段视为没填。</div></div>
         <div v-if="mappingModelError" class="notice warn">
           <span class="ni">!</span>
           <div>{{ mappingModelError }}<button type="button" class="btn xs" style="margin-left: 8px" :disabled="applying" @click="fillMappings">重试字段建议</button></div>
@@ -1195,11 +1503,16 @@ onMounted(async () => {
           <div class="panel-head"><h3>{{ group.label }} · 字段映射确认</h3><span class="sub">{{ group.count }} 笔 · {{ group.suggestions.length }} 个标准字段</span></div>
           <div class="panel-body tight"><div class="table-wrap">
             <table class="tbl compact">
-              <thead><tr><th>字段编码</th><th>标准字段</th><th>Excel 列</th><th>判断依据</th><th>置信度</th></tr></thead>
+              <thead><tr><th>字段编码</th><th>标准字段</th><th>数据标准</th><th>Excel 列</th><th>判断依据</th><th>置信度</th></tr></thead>
               <tbody>
                 <tr v-for="item in group.suggestions" :key="item.stdCode + item.stdField">
                   <td class="mono">{{ item.stdCode }}</td>
                   <td>{{ item.stdField }}<span v-if="item.required" class="tag danger" style="margin-left: 6px">必填</span></td>
+                  <td>
+                    <span v-if="item.standardCode" class="mono">{{ item.standardCode }}</span>
+                    <span v-else class="dim">未绑定</span>
+                    <span v-if="item.dataType" class="tag muted" style="margin-left: 4px">{{ item.dataType }}</span>
+                  </td>
                   <td>
                     <span v-if="item.constant" class="tag muted">常量</span>
                     <select v-else-if="intake.headers.length" :value="item.column || ''" @change="item.column = $event.target.value || null">
@@ -1221,7 +1534,7 @@ onMounted(async () => {
         <div class="btn-group">
           <button v-if="!mapOk" type="button" class="btn primary" @click="acceptAllMappings">一键确认全部（含接受缺失）</button>
           <button v-else type="button" class="btn primary" @click="finish(4)">下一步：执行暴露分类 →</button>
-          <button type="button" class="btn" @click="step = 3">← 返回产品识别</button>
+          <button type="button" class="btn" @click="step = 3">← 返回导入</button>
         </div>
       </div>
     </div>
@@ -1229,7 +1542,7 @@ onMounted(async () => {
     <div v-else-if="step === 5" class="panel">
       <div class="panel-head"><h3>第五步：执行信用风险暴露分类</h3><span class="sub">按当前监管版本的 V3.5 分类规则逐笔解析暴露类别，不计算风险权重</span></div>
       <div class="panel-body">
-        <div class="notice info"><span class="ni">i</span><div>对第二步上传的每一笔债项，用第三步确定的产品族取产品注册中的候选暴露类型，再按第四步确认的标准字段和规则输入字段，执行当前监管版本的 exposure_classification 规则。结果只给出暴露类别、命中节点和条件求值过程。</div></div>
+        <div class="notice info"><span class="ni">i</span><div>对第三步导入的每一笔债项，用模板 Sheet 确定的产品族取产品注册中的候选暴露类型，再按第四步确认的标准字段和规则输入字段，执行当前监管版本的 exposure_classification 规则。结果只给出暴露类别、命中节点和条件求值过程。</div></div>
         <div v-if="classificationRule" class="notice info"><span class="ni">i</span><div>分类规则集：{{ classificationRule.name }} · {{ classificationRule.title }} · v{{ classificationRule.version }}</div></div>
         <div v-if="applying" class="loading"><span class="spin"></span>正在读取</div>
         <div v-if="stepError" class="notice danger"><span class="ni">!</span><div>{{ stepError }}</div></div>
@@ -1406,7 +1719,7 @@ onMounted(async () => {
         <div v-if="pack.workbookError" class="notice danger"><span class="ni">!</span><div>{{ pack.workbookError }}</div></div>
         <div v-else-if="uploadId && pack.workbookReady" class="notice ok"><span class="ni">✓</span><div>风险权重、EAD、RWA 和计算过程已写在上传工作簿每一行的后面。</div></div>
         <div v-if="saveError" class="notice danger"><span class="ni">!</span><div>{{ saveError }}</div></div>
-        <div v-if="savedId" class="notice ok" style="margin-top: 12px"><span class="ni">✓</span><div>批次「{{ batchName }}」已写入结果明细。分类、风险权重、EAD、缓释和 RWA 都记在这个名称下。</div></div>
+        <div v-if="savedId" class="notice ok" style="margin-top: 12px"><span class="ni">✓</span><div>批次「{{ batchName }}」已写入结果明细。分类、风险权重、EAD、缓释和 RWA 都记在这个名称下。<template v-if="importBatchId"> 导入批次 <span class="mono">{{ importBatchId }}</span> 已关联。</template></div></div>
         <div v-if="savedId && taskCtx && !archiveError" class="notice ok"><span class="ni">✓</span><div>本次计算已归档到主任务「{{ taskCtx.task.name }}」的子任务「{{ taskCtx.sub.name }}」。</div></div>
         <div v-if="archiveError" class="notice danger">
           <span class="ni">!</span>

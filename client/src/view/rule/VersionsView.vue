@@ -1,32 +1,98 @@
 <script setup>
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import { createRuleVersion, deleteRuleVersion, deleteRuleVersions, fetchRuleVersions, saveRuleVersion } from "@/api/rule";
+import { createRuleVersion, deleteRuleVersion, fetchRuleVersions, saveRuleVersion } from "@/api/rule";
 import { useContext } from "@/composables/useContext";
-import { runBatch, useBatchNote, usePick } from "@/composables/usePick";
+import { useBatchNote } from "@/composables/usePick";
 import AsyncView from "@/components/AsyncView.vue";
 import RuleForm from "@/components/RuleForm.vue";
 import { fillForm, finishSave, useAgentForm } from "@/composables/useAgentForm";
 import { askConfirm } from "@/utils/confirm";
-import { configStatusLabel } from "@/utils/versionText";
+import { configStatusLabel, effectiveConfigStatus } from "@/utils/versionText";
 
 const { session } = useContext();
 const router = useRouter();
-const status = ref("");
 const q = ref("");
 const form = ref(null);
 const error = ref("");
 const saving = ref(false);
 const busyRow = ref("");
 const view = ref(null);
-const pick = usePick();
+const region = ref("");
 const batch = useBatchNote();
 const load = () => fetchRuleVersions();
 const labels = { draft: "草稿", published: "已发布", superseded: "已被取代", disabled: "已停用" };
-const tones = { draft: "muted", published: "ok", superseded: "muted", disabled: "danger" };
+
+function todayKey() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+}
+
+const asOf = todayKey();
+
+/** published 且有生效日期时才判断时效；草稿、停用不参与。日期是 YYYY-MM-DD，可直接比较。 */
+function effectiveState(row) {
+  if (!row || row.status !== "published" || !row.effectiveFrom) return "";
+  const today = todayKey();
+  if (row.effectiveFrom > today) return "future";
+  if (row.effectiveTo && row.effectiveTo < today) return "ended";
+  return "current";
+}
+
+function effectiveLabel(row) {
+  const state = effectiveState(row);
+  if (state === "current") return "现行";
+  if (state === "future") return "未生效";
+  if (state === "ended") return "已到期";
+  return "";
+}
+
+function periodText(row) {
+  if (!row.effectiveFrom) {
+    return row.effectiveTo ? "至 " + row.effectiveTo : "未设生效日期";
+  }
+  return row.effectiveFrom + (row.effectiveTo ? " 至 " + row.effectiveTo : " 起");
+}
+
+/** 维护人列只显示姓名，完整角色放 title。 */
+function personOf(author) {
+  const text = String(author || "");
+  const cut = text.lastIndexOf("·");
+  return cut >= 0 ? text.slice(cut + 1).trim() : text;
+}
+
+function byRegion(rows) {
+  const list = rows || [];
+  return region.value ? list.filter((row) => row.jurisdiction === region.value) : list;
+}
+
+function regionCount(rows, code) {
+  return (rows || []).filter((row) => row.jurisdiction === code).length;
+}
+
+function summary(rows) {
+  const list = byRegion(rows);
+  return {
+    published: list.filter((row) => row.status === "published").length,
+    draft: list.filter((row) => row.status === "draft").length,
+    total: list.length
+  };
+}
 
 function shown(rows) {
-  return rows || [];
+  const list = byRegion(rows);
+  const key = q.value.trim().toLowerCase();
+  if (!key) return list;
+  return list.filter((row) => {
+    const hay = [row.version, row.name, row.author, row.institution, jurisdictionLabel(row.jurisdiction)];
+    return hay.join(" ").toLowerCase().indexOf(key) >= 0;
+  });
+}
+
+function rowKey(event, row) {
+  if (event.target !== event.currentTarget) return;
+  openWorkbench(row);
 }
 
 function jurisdictionLabel(code) {
@@ -170,11 +236,6 @@ async function remove() {
   }
 }
 
-async function removeSelected(rows) {
-  const result = await runBatch(pick, rows, "id", deleteRuleVersions, batch, form, (row) => row.id);
-  if (result) await refresh();
-}
-
 function openWorkbench(row) {
   if (!row) return;
   session.versionId = row.id;
@@ -185,10 +246,13 @@ function openWorkbench(row) {
 async function toggleStatus(row) {
   if (busyRow.value) return;
   const disabling = row.status !== "disabled";
+  const message = disabling
+    ? (row.status === "published"
+      ? "停用「" + row.version + "」会同时撤回发布快照，这一版不能再用于新建任务；已创建的任务仍按原发布快照复现。"
+      : "停用「" + row.version + "」后，这一版不能再用于新建任务。")
+    : "启用「" + row.version + "」后恢复为草稿，可继续编辑，校验通过后再发布。";
   const yes = await askConfirm(
-    disabling
-      ? "停用「" + row.version + "」后，这一版不能再用于新建任务；已创建的任务仍按原发布快照复现。"
-      : "启用「" + row.version + "」后恢复为草稿，可继续编辑，校验通过后再发布。",
+    message,
     { title: disabling ? "停用版本" : "启用版本", confirmText: disabling ? "停用" : "启用", danger: disabling }
   );
   if (!yes) return;
@@ -228,44 +292,112 @@ async function removeRow(row) {
 <template>
   <p v-if="error" class="notice danger">{{ error }}</p>
   <p v-if="batch.state.text" class="notice" :class="batch.state.kind">{{ batch.state.text }}</p>
+
+  <header class="dl-page-head">
+    <div>
+      <h1>银行 Bank Return 监管规则配置管理</h1>
+      <p>统一维护各监管辖区的资本充足率与流动性规则版本，同一版本内集中配置并发布生效。</p>
+      <div class="dl-underline" aria-hidden="true"></div>
+    </div>
+    <button type="button" class="btn primary dl-cta" @click="create">＋ 新建规则版本</button>
+  </header>
+
   <AsyncView ref="view" :load="load">
     <template #default="{ data }">
-      <div class="panel">
-        <div class="panel-head">
-          <h3>监管规则配置管理</h3>
-          <span class="sub">全部监管辖区 · 监管规则版本</span>
-          <span class="spacer"></span>
-          <button type="button" class="btn sm primary" @click="create">新建</button>
+      <div class="dl-filterbar">
+        <div class="dl-seg" role="group" aria-label="按地区筛选">
+          <button type="button" :class="{ on: !region }" @click="region = ''">全部地区 <b>{{ data.length }}</b></button>
+          <button
+            v-for="item in session.jurisdictions"
+            :key="item.code"
+            type="button"
+            :class="{ on: region === item.code }"
+            @click="region = item.code"
+          >{{ item.label }} <b>{{ regionCount(data, item.code) }}</b></button>
         </div>
-        <div class="panel-body">
-          <table class="tbl compact">
-            <thead>
-              <tr>
-                <th>地区</th><th>版本编号</th><th>规则名称</th><th>生效日期</th><th>适用机构</th><th>状态</th><th>配置状态</th><th>维护人</th><th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in shown(data)" :key="row.id" class="clickable" @click="openWorkbench(row)">
-                <td>{{ jurisdictionLabel(row.jurisdiction) }}</td>
-                <td class="mono">{{ row.version }}</td>
-                <td>{{ row.name }}</td>
-                <td>{{ row.effectiveFrom }}{{ row.effectiveTo ? " 至 " + row.effectiveTo : " 起" }}</td>
-                <td>{{ row.institution }}</td>
-                <td><span class="tag" :class="tones[row.status]">{{ labels[row.status] || row.status }}</span></td>
-                <td class="small">{{ configStatusLabel(row.configStatus) }}</td>
-                <td>{{ row.author }}</td>
-                <td>
-                  <div class="btn-group">
-                    <button type="button" class="btn sm primary" @click.stop="openWorkbench(row)">维护</button>
-                    <button type="button" class="btn sm" :disabled="busyRow === row.id" @click.stop="toggleStatus(row)">{{ row.status === "disabled" ? "启用" : "停用" }}</button>
-                    <button type="button" class="btn sm danger" :disabled="busyRow === row.id" @click.stop="removeRow(row)">删除</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <span class="dl-summary">
+          已发布 {{ summary(data).published }} · 草稿 {{ summary(data).draft }} · 总计 {{ summary(data).total }} 版
+          <span class="dl-asof">按 {{ asOf }} 判断</span>
+        </span>
+        <span class="spacer"></span>
+        <label class="dl-search">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input v-model="q" type="search" placeholder="搜索版本编号、规则名称或机构" aria-label="搜索版本" />
+        </label>
       </div>
+
+      <div class="dl-table-wrap">
+        <table class="dl-table">
+          <colgroup>
+            <col style="width: 6%" />
+            <col style="width: 10%" />
+            <col style="width: 23%" />
+            <col style="width: 17%" />
+            <col style="width: 12%" />
+            <col style="width: 8%" />
+            <col style="width: 6%" />
+            <col style="width: 8%" />
+            <col style="width: 10%" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">地区</th>
+              <th scope="col">版本编号</th>
+              <th scope="col">规则名称</th>
+              <th scope="col">生效日期</th>
+              <th scope="col">适用机构</th>
+              <th scope="col">状态</th>
+              <th scope="col">配置状态</th>
+              <th scope="col">维护人</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!shown(data).length">
+              <td colspan="9" class="dl-empty">
+                <template v-if="q || region">
+                  没有符合筛选条件的版本。
+                  <button type="button" class="dl-link" @click="q = ''; region = ''">清除筛选</button>
+                </template>
+                <template v-else>还没有规则版本。新建一版，先从地区和生效日期开始。</template>
+              </td>
+            </tr>
+            <tr
+              v-for="row in shown(data)"
+              :key="row.id"
+              class="clickable"
+              tabindex="0"
+              @click="openWorkbench(row)"
+              @keydown.enter.prevent="rowKey($event, row)"
+              @keydown.space.prevent="rowKey($event, row)"
+            >
+              <td>{{ jurisdictionLabel(row.jurisdiction) }}</td>
+              <td><span class="dl-code">{{ row.version }}</span></td>
+              <td class="dl-namecell">
+                <strong class="dl-name">{{ row.name }}</strong>
+                <span class="dl-meta">{{ row.id }} · 修订 {{ row.revision || 1 }}</span>
+              </td>
+              <td>{{ periodText(row) }}</td>
+              <td :title="row.institution">{{ row.institution }}</td>
+              <td>
+                <span class="dl-status" :class="{ ok: row.status === 'published' }">
+                  <svg v-if="row.status === 'published'" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.4"/><path d="m5.3 8.1 1.8 1.8 3.7-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  {{ labels[row.status] || row.status }}
+                </span>
+                <span v-if="effectiveLabel(row)" class="dl-eff" :class="effectiveState(row)">{{ effectiveLabel(row) }}</span>
+              </td>
+              <td>{{ configStatusLabel(effectiveConfigStatus(row)) }}</td>
+              <td :title="row.author">{{ personOf(row.author) }}</td>
+              <td class="dl-ops" @click.stop>
+                <button type="button" class="dl-link" @click="openWorkbench(row)">维护</button>
+                <button type="button" class="dl-link muted" :disabled="busyRow === row.id" @click="toggleStatus(row)">{{ row.status === "disabled" ? "启用" : "停用" }}</button>
+                <button type="button" class="dl-link muted" :disabled="busyRow === row.id" @click="removeRow(row)">删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dl-scroll-hint">左右滑动查看完整列</p>
     </template>
   </AsyncView>
   <RuleForm

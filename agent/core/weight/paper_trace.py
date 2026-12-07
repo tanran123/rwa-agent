@@ -8,9 +8,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from agent.core.paths import REPO
+from agent.core.paths import TRACES
 
-TRACE_DIR = REPO / "output" / "traces"
+TRACE_DIR = TRACES
 
 OP_LABEL = {
     "eq": "等于",

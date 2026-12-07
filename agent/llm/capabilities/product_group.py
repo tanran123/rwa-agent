@@ -475,6 +475,74 @@ def _decorate_group_result(result: dict, payload: dict, dictionaries: list[dict]
         transform = mapping.get("transform")
         if isinstance(transform, dict) and not mapping.get("transformType"):
             mapping["transformType"] = _text(transform.get("type"))
+
+    standards_by_code = {
+        _text(item.get("standard_code") or item.get("standardCode")): item
+        for item in (payload.get("dataStandards") or [])
+        if isinstance(item, dict) and _text(item.get("standard_code") or item.get("standardCode"))
+    }
+
+    def compatibility_of(target_item: dict, chosen: dict) -> dict:
+        target_code = _text(target_item.get("standardCode"))
+        chosen_code = _text(chosen.get("standardCode"))
+        target_standard = standards_by_code.get(target_code) if target_code else None
+        chosen_standard = standards_by_code.get(chosen_code) if chosen_code else None
+        if not target_standard or not chosen_standard:
+            return {"type": "unknown", "dictionary": "unknown", "standard": "unknown"}
+        target_type = _text(target_standard.get("value_type"))
+        chosen_type = _text(chosen_standard.get("value_type"))
+        type_state = "ok" if target_type == chosen_type or not target_type or target_type == "string" else "conditional"
+        if target_type and chosen_type and target_type != chosen_type and target_type != "string" and chosen_type != "string":
+            type_state = "conditional"
+        dictionary_state = "unknown"
+        target_dictionary = _text(target_standard.get("dictionary"))
+        chosen_dictionary = _text(chosen_standard.get("dictionary"))
+        if target_dictionary and chosen_dictionary:
+            dictionary_state = "same" if target_dictionary == chosen_dictionary else "different"
+        standard_state = "same" if target_code and target_code == chosen_code else ("different" if target_code and chosen_code else "unknown")
+        return {"type": type_state, "dictionary": dictionary_state, "standard": standard_state}
+
+    for decision in result.get("decisions") or []:
+        if not isinstance(decision, dict):
+            continue
+        target_name = _text(decision.get("targetField"))
+        target = targets.get(target_name) or {}
+        profile = target.get("profile") if isinstance(target.get("profile"), dict) else {}
+        chosen = decision.get("standardField") if isinstance(decision.get("standardField"), dict) else {}
+        target_code = _text(profile.get("standardCode") or target.get("standardCode"))
+        chosen_code = _text(chosen.get("standardCode") or chosen.get("standard_code"))
+        candidates = profile.get("candidates") if isinstance(profile.get("candidates"), list) else []
+        compatibility = compatibility_of({"standardCode": target_code}, {"standardCode": chosen_code})
+        risks = []
+        if compatibility["type"] == "conditional":
+            risks.append("目标字段与所选标准字段的值类型不同，需要配置转换步骤。")
+        if compatibility["dictionary"] == "different":
+            risks.append("目标字段与所选标准字段引用的码值字典不同，需要核对码值映射。")
+        if decision.get("decisionType") == "create" and candidates:
+            top = candidates[0]
+            if _text(top.get("name")) and not top.get("compatible") is False:
+                risks.append("存在可复用候选标准字段 " + _text(top.get("name")) + "，需要说明为什么不复用。")
+        decision["evidence"] = {
+            "target": {
+                "name": target_name,
+                "label": _text(target.get("label")) or target_name,
+                "type": _text(target.get("type")),
+                "required": bool(target.get("required")),
+                "standardCode": target_code,
+                "definition": _text(profile.get("definition"), 300),
+            },
+            "chosen": {
+                "name": _text(chosen.get("name")),
+                "label": _text(chosen.get("label")),
+                "type": _text(chosen.get("type")),
+                "inputMode": _text(chosen.get("inputMode")),
+                "dictionary": _text(chosen.get("dictionary")),
+                "standardCode": chosen_code,
+            },
+            "compatibility": compatibility,
+            "alternatives": candidates[:4],
+            "risks": risks,
+        }
     return result
 
 
@@ -753,12 +821,32 @@ def _answer_text(raw: str) -> str:
     return text
 
 
+def _answer_messages(payload: dict) -> list[dict]:
+    """问答只带最近的对话，并截断长回答，避免历史正文拖慢或干扰本轮回答。"""
+    rows = []
+    for item in (payload.get("messages") or [])[-4:]:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role") or "").strip()
+        text = str(item.get("text") or "").strip()
+        if role not in ("user", "assistant") or not text:
+            continue
+        # 当前用户问题本身在 payload.text 里，历史只保留足以承接指代的片段。
+        text = text[:1600] if role == "user" else text[:700]
+        rows.append({**item, "role": role, "text": text})
+    return rows
+
+
+def _answer_payload(payload: dict) -> dict:
+    return {**payload, "messages": _answer_messages(payload)}
+
+
 def answer_group(payload: dict) -> dict:
     """回答本组的问题，不生成也不修改任何决策。"""
     group = payload.get("group") if isinstance(payload.get("group"), dict) else {}
     if not group.get("id"):
         raise ValueError("缺少当前监管字段分组")
-    raw = capability("cap-product-group", "product-field-group", timeout=150).ask(payload)
+    raw = capability("cap-product-group", "product-field-group", timeout=150).ask(_answer_payload(payload))
     text = _answer_text(raw)
     if not text:
         raise ValueError("模型没有返回回答")
@@ -771,6 +859,7 @@ def answer_group_stream(payload: dict):
     if not group.get("id"):
         raise ValueError("缺少当前监管字段分组")
     total = len(group.get("targetFields") or [])
+    payload = _answer_payload(payload)
     yield {"event": "status", "data": {
         "stage": "reading_group",
         "message": "正在读取本组 " + str(total) + " 个监管字段的画像、字典和映射…",

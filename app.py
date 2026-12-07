@@ -97,6 +97,30 @@ def health():
     return jsonify({"status": "ok", "service": "rwa"})
 
 
+@app.get("/health/qa")
+def health_qa():
+    """QA 隔离探针：只在 QA_PROBE=1 时可用，用来查询运行时目录身份。
+
+    只 import agent.core.paths（纯路径常量，无副作用），不 import agent.storage，
+    否则探针自身会创建检查点文件。
+    """
+    if os.environ.get("QA_PROBE") != "1":
+        return jsonify({"error": "not found"}), 404
+    from agent.core.paths import OUTPUT, RUNTIME, TRACES, WORKBOOKS
+
+    return jsonify(
+        {
+            "app": "flask",
+            "output": str(OUTPUT),
+            "runtime": str(RUNTIME),
+            "checkpoint": str(RUNTIME / "checkpoints.sqlite"),
+            "store": str(RUNTIME / "store.sqlite"),
+            "traces": str(TRACES),
+            "workbooks": str(WORKBOOKS),
+        }
+    )
+
+
 def _weixin_env_path() -> Path:
     return Path(os.environ.get("RWA_ENV_FILE") or (APP_DIR / ".env"))
 

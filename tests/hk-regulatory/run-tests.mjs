@@ -373,7 +373,7 @@ async function main() {
     const doc = docs.find((item) => item.kind === "risk_weight");
     assert(doc, "缺少风险权重文档");
     equal(doc.name, "STC_RISK_WEIGHT", "文档名");
-    equal(doc.docVersion, "1.2.0", "文档版本");
+    equal(doc.docVersion, "1.3.0", "文档版本");
     return doc.id;
   });
 
@@ -390,7 +390,7 @@ async function main() {
     let nodes = 0;
     walkRules(doc.rules, () => { nodes += 1; });
     equal(doc.rules.length, 21, "顶层规则");
-    equal(nodes, 97, "规则节点");
+    equal(nodes, 544, "规则节点");
     equal(doc.fields.length, 129, "字段");
     equal(doc.field_groups.length, 15, "字段分组");
     return { rules: doc.rules.length, nodes, fields: doc.fields.length, groups: doc.field_groups.length };

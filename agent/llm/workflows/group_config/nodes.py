@@ -208,6 +208,8 @@ def prepare(state: GroupConfigState) -> dict:
         "run_id": str(payload.get("runId") or ""),
         "proposal_id": str(payload.get("proposalId") or ""),
         "draft_digest": draft_digest,
+        "base_draft_digest": str(payload.get("baseDraftDigest") or ""),
+        "input_fingerprint": str(payload.get("inputFingerprint") or ""),
         "approval_status": approval_status,
         "status": "preparing",
     }
@@ -571,13 +573,19 @@ def _focus_model_payload(payload: dict, focus: set[str], mappable: list[dict], p
             dict_codes.add(str(item.get("dict_code")))
 
     text = str(text or "")
+    candidate_names: set[str] = set()
+    for field in mappable:
+        profile = field.get("profile") if isinstance(field.get("profile"), dict) else {}
+        for candidate in profile.get("candidates") or []:
+            if isinstance(candidate, dict) and candidate.get("name"):
+                candidate_names.add(str(candidate.get("name")))
     existing_fields = []
     for item in payload.get("existingStandardFields") or []:
         if not isinstance(item, dict):
             continue
         name = str(item.get("name") or "")
         label = str(item.get("label") or "")
-        if name in text or (label and label in text) or name in {
+        if name in text or (label and label in text) or name in candidate_names or name in {
             str(field.get("name") or "") for field in slim_previous.get("standardFields") or []
         }:
             existing_fields.append(dict(item))
@@ -725,10 +733,37 @@ def finalize(state: GroupConfigState) -> dict:
     merged = state.get("merged") or {}
     proposal = merged or state.get("proposed") or payload.get("currentProposal") or {}
     is_answer = intent.get("type") == "answer"
+    findings = state.get("review_findings") or []
+    validation_by_target: dict[str, dict] = {}
+    for finding in findings:
+        if not isinstance(finding, dict):
+            continue
+        target = str(finding.get("targetField") or "")
+        if not target:
+            continue
+        entry = validation_by_target.setdefault(target, {"level": "ok", "messages": [], "codes": []})
+        if finding.get("severity") == "error":
+            entry["level"] = "blocked"
+        elif entry["level"] != "blocked":
+            entry["level"] = "warning"
+        entry["messages"].append(str(finding.get("message") or ""))
+        entry["codes"].append(str(finding.get("code") or ""))
+    if not is_answer and isinstance(proposal, dict):
+        for decision in proposal.get("decisions") or []:
+            if isinstance(decision, dict):
+                target = str(decision.get("targetField") or "")
+                decision["validation"] = validation_by_target.get(target) or {"level": "ok", "messages": [], "codes": []}
+        proposal["validationSummary"] = {
+            "blocked": sum(1 for item in validation_by_target.values() if item.get("level") == "blocked"),
+            "warnings": sum(1 for item in validation_by_target.values() if item.get("level") == "warning"),
+            "findings": len(findings),
+        }
     result = {
         "threadId": state.get("thread_id") or "",
         "runId": state.get("run_id") or "",
         "proposalId": state.get("proposal_id") or "",
+        "baseDraftDigest": state.get("base_draft_digest") or "",
+        "inputFingerprint": state.get("input_fingerprint") or "",
         "intent": intent.get("type") or "answer",
         "confidence": intent.get("confidence") or 0,
         "plan": state.get("plan") or [],
@@ -737,6 +772,7 @@ def finalize(state: GroupConfigState) -> dict:
         "selection": None if is_answer else state.get("selection") or {},
         "diff": {} if is_answer else state.get("diff") or {},
         "reviewFindings": state.get("review_findings") or [],
+        "validationSummary": (proposal.get("validationSummary") if isinstance(proposal, dict) else {}) or {},
         "conflicts": state.get("conflicts") or [],
         "requiresApproval": bool(state.get("requires_approval")),
         "changeSummary": {

@@ -17,7 +17,7 @@ const TARGET_FIELD = /^[a-z][a-z0-9_]*$/;
 const VALIDATION_RULE_ID = /^V[0-9]{3,}$/;
 
 const FIELD_TYPES = ["enum", "list", "number", "string", "boolean", "date"];
-const FIELD_SOURCES = ["column", "calc"];
+const FIELD_SOURCES = ["column", "calc", "manual", "prepared"];
 const FIELD_LEVELS = ["OBLIGOR", "FACILITY", "COLLATERAL", "SETTLEMENT", "PORTFOLIO", "DATA_PREP", "OUTPUT"];
 const MISSING_POLICIES = ["fail", "manual_review", "not_applicable", "default"];
 const RULE_TYPES = ["exposure_classification", "risk_weight"];
@@ -35,6 +35,7 @@ const EXPOSURE_TYPES = ["ON_BALANCE", "OFF_BALANCE", "CCR", "SETTLEMENT", "MIXED
 const SELECTION_BASIS = ["MEASUREMENT_DATE", "REPORTING_DATE", "LATEST_APPROVED"];
 const SOURCE_TYPES = ["string", "number", "boolean", "date", "derived", "constant"];
 const MAPPING_TARGET_TYPES = ["string", "number", "boolean", "date", "enum", "list"];
+const VALUE_TYPES = ["string", "number", "boolean", "date", "enum", "list"];
 const TRANSFORM_TYPES = ["direct", "code_mapping", "numeric_conversion", "date_conversion", "calculation", "conditional", "constant"];
 const VALIDATION_ACTIONS = ["fail", "manual_review", "not_applicable", "default"];
 const MAPPING_ROLES = ["RULE_INPUT", "COMPUTED", "PLATFORM_PREPARED", "RULESET_INTERFACE", "EXTENDED"];
@@ -60,6 +61,21 @@ function only(obj, allowed, path, errors) {
   keysOf(obj).forEach((key) => {
     if (!allowed.includes(key)) errors.push(path + "." + key + "：Schema 未定义这个属性");
   });
+}
+
+/** 递归收集 $context. 引用，V4 风险权重文档禁止使用。 */
+function contextRefsIn(value, path, out) {
+  if (typeof value === "string") {
+    if (value.startsWith("$context.")) out.push(path + " = " + value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => contextRefsIn(item, path + "[" + index + "]", out));
+    return;
+  }
+  if (isObject(value)) {
+    Object.keys(value).forEach((key) => contextRefsIn(value[key], path + "." + key, out));
+  }
 }
 
 function enumValue(value, allowed, path, errors) {
@@ -98,8 +114,15 @@ function validateRuleDocument(doc, refs) {
   const declaredTables = validateTables(doc.tables, errors);
   const declaredLists = validateLists(doc.lists, errors);
   const ruleIds = new Set();
-  validateRules(doc.rules, "rules", { errors, fieldNames, declaredTables, declaredLists, ruleIds });
-  if (doc.otherwise != null) validateResult(doc.otherwise, "otherwise", errors);
+  const isV4 = /v4\.0/.test(String(doc.$schema || ""))
+    || (doc.rule_type === "risk_weight" && /^1\.3\./.test(String(doc.version || "")));
+  if (isV4) {
+    const refs = [];
+    contextRefsIn(doc, "规则集", refs);
+    refs.slice(0, 8).forEach((ref) => errors.push("V4 不允许 $context 引用：" + ref));
+  }
+  validateRules(doc.rules, "rules", { errors, fieldNames, declaredTables, declaredLists, ruleIds, isV4 });
+  if (doc.otherwise != null) validateResult(doc.otherwise, "otherwise", errors, isV4);
 
   validateOutputSchema(doc, errors);
   validateSettings(doc.settings, errors);
@@ -154,13 +177,16 @@ function validateFields(fields, errors, groups) {
     only(field, [
       "name", "label", "meaning", "note", "type", "source", "unit", "required",
       "missing_policy", "default_value", "extensible", "options", "prepared",
-      "derivation", "parameter_refs", "traceability", "legacy_calc", "external_input", "external_provider", "group", "level"
+      "derivation", "parameter_refs", "traceability", "legacy_calc", "external_input", "external_provider", "group", "level", "standard_code"
     ], path, errors);
     if (!FIELD_NAME.test(String(field.name || ""))) errors.push(path + ".name：必须匹配 ^[A-Za-z][A-Za-z0-9_]*$");
     else if (seen.has(field.name)) errors.push(path + ".name：字段 " + field.name + " 重复");
     else seen.add(field.name);
     enumValue(field.type, FIELD_TYPES, path + ".type", errors);
     enumValue(field.source, FIELD_SOURCES, path + ".source", errors);
+    if (field.standard_code != null && String(field.standard_code) !== "" && !NAME.test(String(field.standard_code))) {
+      errors.push(path + ".standard_code：必须匹配 ^[A-Z][A-Z0-9_]+$");
+    }
     enumValue(field.missing_policy, MISSING_POLICIES, path + ".missing_policy", errors);
     enumValue(field.level, FIELD_LEVELS, path + ".level", errors);
     if (!NAME.test(String(field.group || ""))) {
@@ -373,21 +399,25 @@ function validateNode(node, path, context) {
     context.errors.push(path + "：必须是对象");
     return;
   }
-  only(node, [
+  const allowed = [
     "id", "name", "label", "note", "when", "skip", "on_unknown", "result",
-    "children", "otherwise", "fields", "regulatory_basis", "adjustments", "set", "parameter_lookup"
-  ], path, context.errors);
+    "children", "otherwise", "fields", "regulatory_basis"
+  ];
+  if (!context.isV4) allowed.push("adjustments", "set", "parameter_lookup");
+  only(node, allowed, path, context.errors);
   if (!NODE_ID.test(String(node.id || ""))) context.errors.push(path + ".id：必须匹配 ^[A-Za-z][A-Za-z0-9_.-]*$");
   else if (context.ruleIds.has(node.id)) context.errors.push(path + ".id：节点 " + node.id + " 重复");
   else context.ruleIds.add(node.id);
   nonEmptyString(node.label, path + ".label", context.errors);
   enumValue(node.on_unknown, ["manual_review", "fail", "continue", "use_otherwise"], path + ".on_unknown", context.errors);
 
-  const forms = ["when", "result", "children", "skip", "parameter_lookup", "set"].filter((key) => node[key] != null);
-  if (!forms.length) context.errors.push(path + "：when / result / children / skip / parameter_lookup / set 至少要有一个");
+  const forms = ["when", "result", "children", "skip"];
+  if (!context.isV4) forms.push("parameter_lookup", "set");
+  const present = forms.filter((key) => node[key] != null);
+  if (!present.length) context.errors.push(path + "：" + forms.join(" / ") + " 至少要有一个");
 
   if (node.when != null) validateCondition(node.when, path + ".when", context);
-  if (node.result != null) validateResult(node.result, path + ".result", context.errors);
+  if (node.result != null) validateResult(node.result, path + ".result", context.errors, context.isV4);
   if (node.children != null) {
     if (!Array.isArray(node.children) || !node.children.length) context.errors.push(path + ".children：至少需要一个子节点");
     else node.children.forEach((child, index) => validateNode(child, path + ".children[" + index + "]", context));
@@ -396,7 +426,7 @@ function validateNode(node, path, context) {
     if (isObject(node.otherwise) && (node.otherwise.id != null || node.otherwise.children != null || node.otherwise.when != null)) {
       validateNode(node.otherwise, path + ".otherwise", context);
     } else {
-      validateResult(node.otherwise, path + ".otherwise", context.errors);
+      validateResult(node.otherwise, path + ".otherwise", context.errors, context.isV4);
     }
   }
   if (node.fields != null) {
@@ -405,15 +435,15 @@ function validateNode(node, path, context) {
       if (!context.fieldNames.has(fieldName)) context.errors.push(path + ".fields[" + at + "]：字段 " + fieldName + " 未在顶层 fields 中定义");
     });
   }
-  if (node.adjustments != null) validateAdjustments(node.adjustments, path + ".adjustments", context.errors);
-  if (node.set != null) {
+  if (!context.isV4 && node.adjustments != null) validateAdjustments(node.adjustments, path + ".adjustments", context.errors);
+  if (!context.isV4 && node.set != null) {
     if (!isObject(node.set)) context.errors.push(path + ".set：必须是对象");
     else Object.keys(node.set).forEach((key) => {
       const value = node.set[key];
       if (!isScalar(value)) context.errors.push(path + ".set." + key + "：只能是字面量或字符串引用");
     });
   }
-  if (node.parameter_lookup != null) {
+  if (!context.isV4 && node.parameter_lookup != null) {
     const lookup = node.parameter_lookup;
     if (!isObject(lookup)) context.errors.push(path + ".parameter_lookup：必须是对象");
     else {
@@ -506,7 +536,7 @@ function validateListCheck(check, path, context) {
   if (check.assign_to != null && !CONTEXT_REF.test(String(check.assign_to))) context.errors.push(path + ".assign_to：必须匹配 ^\\$context\\.[A-Za-z][A-Za-z0-9_.]*$");
 }
 
-function validateResult(result, path, errors) {
+function validateResult(result, path, errors, isV4) {
   if (!isObject(result)) {
     errors.push(path + "：必须是对象");
     return;
@@ -515,6 +545,16 @@ function validateResult(result, path, errors) {
   ["risk_weight", "value"].forEach((key) => {
     if (result[key] != null && !isScalar(result[key])) errors.push(path + "." + key + "：只能是字面量或字符串引用");
   });
+  if (isV4) {
+    const weight = result.risk_weight;
+    const inputRef = typeof weight === "string" && /^\$(input|result)\./.test(weight);
+    if (weight != null && typeof weight !== "number" && !inputRef) {
+      errors.push(path + ".risk_weight：V4 只允许数值、null 或 $input/$result 引用");
+    }
+    const refs = [];
+    contextRefsIn(result, path, refs);
+    refs.slice(0, 4).forEach((ref) => errors.push("V4 不允许 $context 引用：" + ref));
+  }
   if (result.attributes != null) {
     if (!isObject(result.attributes)) errors.push(path + ".attributes：必须是对象");
     else Object.keys(result.attributes).forEach((key) => {
@@ -855,6 +895,9 @@ function validateProductRegistry(doc) {
           if (field.type === "enum" && !field.dictionary && !(Array.isArray(field.enum_values) && field.enum_values.length)) {
             errors.push(fieldPath + "：enum 字段必须配置字典或临时枚举值");
           }
+          if (field.standard_code != null && String(field.standard_code) !== "" && !NAME.test(String(field.standard_code))) {
+            errors.push(fieldPath + ".standard_code：必须匹配 ^[A-Z][A-Z0-9_]+$");
+          }
           ["precision", "scale"].forEach((key) => {
             if (field[key] != null && (!Number.isInteger(field[key]) || field[key] < 0)) errors.push(fieldPath + "." + key + "：必须是非负整数");
           });
@@ -909,7 +952,7 @@ function validateDataMapping(doc) {
     only(mapping, [
       "source_field", "target_field", "source_type", "target_type", "unit", "transform",
       "required", "missing_policy", "default_value", "description", "regulatory_reference",
-      "target_group", "role"
+      "target_group", "role", "source_standard", "target_standard"
     ], path, errors);
     const constantTransform = isObject(mapping.transform) && mapping.transform.type === "constant";
     if (constantTransform) {
@@ -924,6 +967,11 @@ function validateDataMapping(doc) {
     else seen.add(mapping.target_field);
     enumValue(mapping.source_type, SOURCE_TYPES, path + ".source_type", errors);
     enumValue(mapping.target_type, MAPPING_TARGET_TYPES, path + ".target_type", errors);
+    ["source_standard", "target_standard"].forEach((key) => {
+      if (mapping[key] != null && String(mapping[key]) !== "" && !NAME.test(String(mapping[key]))) {
+        errors.push(path + "." + key + "：必须匹配 ^[A-Z][A-Z0-9_]+$");
+      }
+    });
     enumValue(mapping.missing_policy, MISSING_POLICIES, path + ".missing_policy", errors);
     if (!NAME.test(String(mapping.target_group || ""))) errors.push(path + ".target_group：必须匹配 ^[A-Z][A-Z0-9_]+$");
     enumValue(mapping.role, MAPPING_ROLES, path + ".role", errors);
@@ -963,11 +1011,89 @@ function validateDataMapping(doc) {
   return errors;
 }
 
+/** 版本级数据标准：字段语义、值类型、字典和缺失策略的唯一来源。 */
+function validateDataStandard(doc) {
+  const errors = [];
+  if (!isObject(doc)) return ["数据标准文档必须是 JSON 对象"];
+  only(doc, [
+    "$schema", "$id", "standard_name", "title", "version", "status", "framework",
+    "jurisdiction", "effective_from", "effective_to", "note", "standards"
+  ], "数据标准", errors);
+  if (!NAME.test(String(doc.standard_name || ""))) errors.push("standard_name：必须匹配 ^[A-Z][A-Z0-9_]+$");
+  nonEmptyString(doc.title, "title", errors);
+  if (!VERSION.test(String(doc.version || ""))) errors.push("version：必须匹配 \\d+.\\d+.\\d+");
+  enumValue(doc.status, STATUSES, "status", errors);
+  if (doc.framework != null && doc.framework !== "STC") errors.push("framework：只能是 STC");
+  if (doc.effective_from != null && !isDate(doc.effective_from)) errors.push("effective_from：日期格式应为 YYYY-MM-DD");
+  if (doc.effective_to != null && !isDate(doc.effective_to)) errors.push("effective_to：日期格式应为 YYYY-MM-DD");
+  if (!Array.isArray(doc.standards) || !doc.standards.length) {
+    errors.push("standards：至少需要一个数据标准");
+    return errors;
+  }
+  const seen = new Set();
+  doc.standards.forEach((standard, index) => {
+    const path = "standards[" + index + "]";
+    if (!isObject(standard)) { errors.push(path + "：必须是对象"); return; }
+    only(standard, [
+      "standard_code", "name", "label", "label_en", "value_type", "domain",
+      "unit", "precision", "scale", "format", "description", "aliases",
+      "default_missing_policy", "status"
+    ], path, errors);
+    if (!NAME.test(String(standard.standard_code || ""))) {
+      errors.push(path + ".standard_code：必须匹配 ^[A-Z][A-Z0-9_]+$");
+    } else if (seen.has(standard.standard_code)) {
+      errors.push(path + ".standard_code：数据标准 " + standard.standard_code + " 重复");
+    } else {
+      seen.add(standard.standard_code);
+    }
+    if (standard.name != null && !FIELD_NAME.test(String(standard.name))) {
+      errors.push(path + ".name：必须匹配 ^[A-Za-z][A-Za-z0-9_]*$");
+    }
+    nonEmptyString(standard.label, path + ".label", errors);
+    enumValue(standard.value_type, VALUE_TYPES, path + ".value_type", errors);
+    enumValue(standard.default_missing_policy, MISSING_POLICIES, path + ".default_missing_policy", errors);
+    enumValue(standard.status, ["ACTIVE", "DISABLED"], path + ".status", errors);
+    const domain = standard.domain;
+    if (domain != null) {
+      if (!isObject(domain)) errors.push(path + ".domain：必须是对象");
+      else {
+        only(domain, ["dictionary", "options"], path + ".domain", errors);
+        if (domain.dictionary != null && typeof domain.dictionary !== "string") errors.push(path + ".domain.dictionary：必须是字符串");
+        if (domain.options != null) {
+          if (!Array.isArray(domain.options)) errors.push(path + ".domain.options：必须是数组");
+          else domain.options.forEach((option, at) => {
+            if (!isObject(option)) errors.push(path + ".domain.options[" + at + "]：必须是对象");
+            else if (option.code == null || option.label == null) errors.push(path + ".domain.options[" + at + "]：code 和 label 都必填");
+          });
+        }
+      }
+    }
+    if (standard.value_type === "enum") {
+      const hasDictionary = domain && String(domain.dictionary || "").trim();
+      const hasOptions = domain && Array.isArray(domain.options) && domain.options.length;
+      if (!hasDictionary && !hasOptions) errors.push(path + ".domain：enum 数据标准必须配置字典或 options");
+    }
+    ["precision", "scale"].forEach((key) => {
+      if (standard[key] != null && (!Number.isInteger(standard[key]) || standard[key] < 0)) {
+        errors.push(path + "." + key + "：必须是非负整数");
+      }
+    });
+    if (standard.aliases != null) {
+      if (!Array.isArray(standard.aliases)) errors.push(path + ".aliases：必须是数组");
+      else standard.aliases.forEach((alias, at) => {
+        if (typeof alias !== "string" || !alias.trim()) errors.push(path + ".aliases[" + at + "]：必须是非空字符串");
+      });
+    }
+  });
+  return errors;
+}
+
 module.exports = {
   validateRuleDocument,
   validateRulePair,
   validateProductRegistry,
   validateDataMapping,
+  validateDataStandard,
   collectTableRefs,
   collectListRefs
 };

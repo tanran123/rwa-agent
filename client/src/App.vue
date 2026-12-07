@@ -38,6 +38,9 @@ const viewKey = computed(() => {
 });
 const isLogin = computed(() => route.path === "/login");
 const trailShown = computed(() => {
+  if (route.meta.hideTrail) return false;
+  // 标准字段与映射是全屏工作区，面包屑由页面自己渲染，避免被固定层盖住。
+  if (route.name === "product-workbench" && ["fields", "mapping", "exposure"].includes(String(route.params.module || ""))) return false;
   if (route.meta.versionContext) return true;
   if (route.name === "version-workbench" || route.name === "version-new-workbench") return true;
   if (route.meta.group === "任务运行") return route.path !== "/tasks";
@@ -110,10 +113,9 @@ async function logout() {
     <div v-if="navShown" class="side-mask" @click="navShown = false"></div>
     <aside class="side-nav" :class="{ shown: navShown }">
       <button type="button" class="side-brand" @click="go('/')">
-        <span class="brand-mark">BR</span>
+        <span class="brand-mark dl-wordmark">Deloitte<span>.</span></span>
         <span class="brand-text">
-          <strong>银行Bank return 计算工作平台</strong>
-          <span>监管规则配置中心</span>
+          <strong>Bank Return 监管规则配置中心</strong>
         </span>
       </button>
       <nav class="side-scroll" aria-label="页面">
@@ -175,8 +177,23 @@ async function logout() {
       </div>
     </aside>
     <div class="app-main">
+      <div v-if="user && !route.meta.full && !route.meta.chart" class="top-bar">
+        <button v-if="route.meta.hideHead" type="button" class="btn sm top-menu-toggle" @click="navShown = true">菜单</button>
+        <span class="spacer"></span>
+        <details class="top-user">
+          <summary>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 19.5c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5"/></svg>
+            <span>欢迎，{{ user.name }}</span>
+            <svg class="top-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="top-user-menu">
+            <div class="top-user-role">{{ user.roleName }}</div>
+            <button type="button" @click="logout">退出登录</button>
+          </div>
+        </details>
+      </div>
       <main class="main-col" :class="{ 'exp-full': route.meta.full, 'chart-page': route.meta.chart }">
-        <header v-if="!route.meta.chart" class="page-head">
+        <header v-if="!route.meta.chart && !route.meta.hideHead" class="page-head">
           <div>
             <button type="button" class="btn menu-toggle" @click="navShown = true">菜单</button>
             <div class="page-kicker">{{ route.meta.group }}</div>

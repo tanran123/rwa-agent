@@ -8,11 +8,13 @@ const props = defineProps({
   originalName: { type: String, default: "" },
   groups: { type: Array, default: () => [] },
   dictionaries: { type: Array, default: () => [] },
+  standards: { type: Array, default: () => [] },
   existingNames: { type: Array, default: () => [] }
 });
 const emit = defineEmits(["close", "save", "dictionaries"]);
 
-const TYPES = ["string", "number", "boolean", "date", "enum", "derived", "constant"];
+const TYPES = ["string", "number", "boolean", "date", "enum"];
+const LEGACY_TYPES = ["derived", "constant", "list"];
 const INPUT_MODES = [
   { value: "manual", label: "人工输入（逐笔数据/列映射）" },
   { value: "default", label: "默认值（产品级，无需逐笔输入）" }
@@ -26,6 +28,7 @@ function blank() {
     name: "",
     label: "",
     label_en: "",
+    standard_code: "",
     type: "string",
     input_mode: "manual",
     group: "",
@@ -69,8 +72,28 @@ watch(() => props.field, () => { if (props.open) reset(); });
 
 const isNew = computed(() => !props.originalName);
 const activeDictionaries = computed(() => (props.dictionaries || []).filter((item) => item.status !== "DISABLED"));
+const standardOptions = computed(() => (props.standards || []).filter((item) => item.status !== "DISABLED"));
+const typeOptions = computed(() => (
+  TYPES.includes(form.value.type) ? TYPES : TYPES.concat([form.value.type].filter(Boolean))
+));
 const selectedDictionary = computed(() => activeDictionaries.value.find((item) => item.dict_code === form.value.dictionary) || null);
 const dictionaryItems = computed(() => ((selectedDictionary.value && selectedDictionary.value.items) || []).filter((item) => item.status !== "DISABLED"));
+function applyStandard(code) {
+  const standard = standardOptions.value.find((item) => item.standard_code === code);
+  if (!standard) return;
+  form.value.standard_code = standard.standard_code;
+  form.value.type = standard.value_type || "string";
+  const domain = standard.domain || {};
+  form.value.dictionary = domain.dictionary || "";
+  form.value.unit = standard.unit || "";
+  form.value.precision = standard.precision == null ? null : standard.precision;
+  form.value.scale = standard.scale == null ? null : standard.scale;
+  form.value.format = standard.format || "";
+  if (!form.value.description) form.value.description = standard.description || "";
+  enumText.value = (domain.options || [])
+    .map((item) => item.code + (item.label ? "=" + item.label : ""))
+    .join("\n");
+}
 const aliasesText = computed({
   get: () => (form.value.aliases || []).join(", "),
   set: (value) => { form.value.aliases = String(value || "").split(/[,，;；\s]+/).map((item) => item.trim()).filter(Boolean); }
@@ -99,7 +122,7 @@ function save() {
   if (!next.label.trim()) list.push("中文名称不能为空");
   if (!next.label_en.trim()) list.push("英文名称不能为空");
   if (!next.group) list.push("请选择字段所属分组");
-  if (!TYPES.includes(next.type)) list.push("数据类型不合法");
+  if (!typeOptions.value.includes(next.type)) list.push("数据类型不合法");
   if (!INPUT_MODES.some((item) => item.value === next.input_mode)) list.push("输入方式不合法");
   if (next.input_mode === "default" && !String(next.default_value || "").trim() && !next.shared_defaults) list.push("默认值字段必须填写默认值");
   if (next.type === "enum" && !next.dictionary && !parsedEnums().length) list.push("enum 字段必须选择字典或填写临时枚举值");
@@ -111,6 +134,7 @@ function save() {
     name: next.name.trim(),
     label: next.label.trim(),
     label_en: next.label_en.trim(),
+    standard_code: next.standard_code || "",
     type: next.type,
     input_mode: next.input_mode,
     group: next.group,
@@ -151,8 +175,18 @@ function save() {
           </div>
           <div class="field"><label>中文名称</label><input v-model="form.label" placeholder="如 资产唯一编号" /></div>
           <div class="field"><label>英文名称</label><input v-model="form.label_en" placeholder="如 Asset Unique ID" /></div>
+          <div class="field"><label>数据标准</label>
+            <select v-model="form.standard_code" @change="applyStandard(form.standard_code)">
+              <option value="">不绑定（兼容旧字段）</option>
+              <option v-for="standard in standardOptions" :key="standard.standard_code" :value="standard.standard_code">
+                {{ standard.label }}（{{ standard.standard_code }}）
+              </option>
+            </select>
+            <p v-if="standardOptions.length && !form.standard_code" class="hint">建议选择数据标准；保存后字段会继承值类型、字典和单位。</p>
+          </div>
           <div class="field"><label>数据类型</label>
-            <select v-model="form.type"><option v-for="type in TYPES" :key="type" :value="type">{{ type }}</option></select>
+            <select v-model="form.type"><option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option></select>
+            <p v-if="LEGACY_TYPES.includes(form.type)" class="hint">derived / constant 是兼容类型；新字段请绑定数据标准，常量用输入方式「默认值」。</p>
           </div>
           <div class="field"><label>输入方式</label>
             <select v-model="form.input_mode">

@@ -7,7 +7,8 @@ const props = defineProps({
   done: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
   startedAt: { type: Number, default: 0 },
-  lines: { type: Array, default: () => [] }
+  lines: { type: Array, default: () => [] },
+  unit: { type: String, default: "个监管字段" }
 });
 const emit = defineEmits(["cancel"]);
 
@@ -53,7 +54,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="pgr-bar"><i :style="{ width: pct + '%' }"></i></div>
     <div class="pgr-meta">
-      <span v-if="total">{{ done || 0 }} / {{ total }} 个监管字段</span>
+      <span v-if="total">{{ done || 0 }} / {{ total }} {{ unit }}</span>
       <span v-else>正在准备本组字段画像…</span>
     </div>
     <div v-if="message" class="pgr-message">{{ message }}</div>

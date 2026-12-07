@@ -33,13 +33,17 @@ export const deleteClause = (id) => request.delete('/clauses/' + encodeURICompon
 
 export const deleteClauses = (ids) => request.post('/clauses/batch-delete', { ids })
 
-export const fetchRuleVersionOverview = (id) => request.get('/rule-versions/' + encodeURIComponent(id) + '/overview')
+export const fetchRuleVersionOverview = (id) => request.get('/rule-versions/' + encodeURIComponent(id) + '/overview', {
+  // 发布后立刻回读最新状态，避免浏览器或代理复用旧响应。
+  params: { _t: Date.now() },
+  headers: { 'Cache-Control': 'no-cache' },
+})
 
-export const validateRuleVersion = (id) => request.post('/rule-versions/' + encodeURIComponent(id) + '/validate')
+export const validateRuleVersion = (id) => request.post('/rule-versions/' + encodeURIComponent(id) + '/validate', null, { timeout: 120000 })
 
-export const publishRuleVersion = (id) => request.post('/rule-versions/' + encodeURIComponent(id) + '/publish')
+export const publishRuleVersion = (id) => request.post('/rule-versions/' + encodeURIComponent(id) + '/publish', null, { timeout: 120000 })
 
-export const withdrawRuleVersion = (id) => request.post('/rule-versions/' + encodeURIComponent(id) + '/withdraw')
+export const withdrawRuleVersion = (id) => request.post('/rule-versions/' + encodeURIComponent(id) + '/withdraw', null, { timeout: 120000 })
 
 export const fetchRuleVersionRevisions = (id, limit = 100) => request.get('/rule-versions/' + encodeURIComponent(id) + '/revisions', { params: { limit } })
 

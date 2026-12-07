@@ -85,28 +85,18 @@ async function load() {
 <template>
   <AsyncView :load="load">
     <template #default="{ data }">
-      <div class="grid c4" style="margin-bottom: 16px">
-        <div class="kpi accent">
-          <div class="k-label">监管版本</div>
-          <div class="k-value sm">{{ (currentVersion || {}).version || "—" }}</div>
-          <div class="k-foot">{{ jurLabel }}<span v-if="currentStatus"> · {{ currentStatus }}</span></div>
+      <section class="dash-hero">
+        <div class="dash-hero-id">
+          <span class="dash-hero-label">当前监管版本</span>
+          <strong class="dash-hero-code">{{ (currentVersion || {}).version || "—" }}</strong>
+          <span class="dash-hero-state">{{ jurLabel }}<template v-if="currentStatus">，{{ currentStatus }}</template></span>
         </div>
-        <div class="kpi">
-          <div class="k-label">规则节点</div>
-          <div class="k-value">{{ data.nodeCount }}</div>
-          <div class="k-foot">{{ data.topRules }} 个顶层分类</div>
+        <div class="dash-hero-facts">
+          <span>规则节点 <b>{{ data.nodeCount }}</b>（{{ data.topRules }} 个顶层分类）</span>
+          <span>标准字段 <b>{{ data.fieldCount }}</b></span>
+          <span>主任务 <b>{{ taskStats.total }}</b>（进行中 {{ taskStats.doing }}，已完成 {{ taskStats.done }}）</span>
         </div>
-        <div class="kpi">
-          <div class="k-label">标准字段</div>
-          <div class="k-value">{{ data.fieldCount }}</div>
-          <div class="k-foot">规则判断的统一输入</div>
-        </div>
-        <div class="kpi">
-          <div class="k-label">主任务</div>
-          <div class="k-value">{{ taskStats.total }}</div>
-          <div class="k-foot">进行中 {{ taskStats.doing }} · 已完成 {{ taskStats.done }}</div>
-        </div>
-      </div>
+      </section>
 
       <section class="panel">
         <div class="panel-head">
@@ -116,7 +106,7 @@ async function load() {
           <button type="button" class="btn sm" @click="go('/versions')">进入规则配置</button>
         </div>
         <div class="panel-body">
-          <p class="dash-lead">配置按菜单顺序走，越靠前越基础：先在监管规则版本里选定这一版，再配产品标准字段和敞口划分，然后配 EAD 和信用风险缓释，最后配流动性产品。同一版本可以反复改草稿；校验通过并发布后版本只读，任务计算只认已发布的配置快照。</p>
+          <p class="dash-lead">按 1 到 6 的顺序配置，越靠前越基础。同一版本可以反复改草稿；校验通过并发布后版本只读，任务计算只认已发布的配置快照。</p>
           <div v-if="!currentVersion" class="notice warn">
             <span class="ni">!</span>
             <span>当前还没有可用的监管规则版本。先新建一版并配齐规则，才能创建任务。</span>
@@ -127,15 +117,13 @@ async function load() {
           </div>
           <div class="grid c3 entry-grid">
             <button v-for="entry in configEntries" :key="entry.path" type="button" class="entry-card" @click="go(entry.path)">
-              <span class="entry-head">
+              <span class="entry-top">
                 <span class="entry-no">{{ entry.no }}</span>
                 <span class="entry-name">{{ entry.name }}</span>
+                <span class="entry-chev" aria-hidden="true">›</span>
               </span>
               <span class="entry-desc">{{ entry.desc }}</span>
-              <span class="entry-foot">
-                <span class="tag muted">{{ entry.meta }}</span>
-                <span class="entry-go">进入 →</span>
-              </span>
+              <span class="entry-meta">{{ entry.meta }}</span>
             </button>
           </div>
         </div>
@@ -144,29 +132,28 @@ async function load() {
       <section class="panel">
         <div class="panel-head">
           <h3>二、任务计算</h3>
-          <span class="sub">按季度建主任务，再把底稿跑成批次<span v-if="latestBatch"> · 最近批次 {{ latestBatch.name }}</span></span>
+          <span class="sub">
+            按季度建主任务，再把底稿跑成批次。<template v-if="latestBatch">最近批次 {{ latestBatch.name }}。</template>
+          </span>
           <span class="spacer"></span>
           <button type="button" class="btn sm primary" @click="go('/tasks/new')">新建主任务</button>
         </div>
         <div class="panel-body">
-          <p class="dash-lead">在任务工作台按季度新建主任务，创建时固定监管版本和机构，之后只改名称和基准日。任务详情里分别新增资本充足率和流动性子任务：资本充足率子任务进入计量向导上传底稿，流动性子任务打开 LCR 任务，计算完成的批次自动归档回对应子任务。</p>
-          <div class="stat-strip">
-            <div><b>{{ taskStats.total }}</b><span>主任务</span></div>
-            <div><b>{{ taskStats.subs }}</b><span>子任务</span></div>
-            <div><b>{{ taskStats.archived }}/{{ taskStats.capital }}</b><span>资本充足率已归档</span></div>
-            <div><b>{{ taskStats.liquidity }}</b><span>流动性子任务</span></div>
+          <p class="dash-lead">任务创建时固定监管版本和机构，之后只改名称和基准日。资本充足率子任务进入计量向导，流动性子任务打开 LCR 任务，完成的批次自动归档回对应子任务。</p>
+          <div class="dash-facts">
+            <span>主任务 <b>{{ taskStats.total }}</b></span>
+            <span>子任务 <b>{{ taskStats.subs }}</b></span>
+            <span>资本充足率已归档 <b>{{ taskStats.archived }}/{{ taskStats.capital }}</b></span>
+            <span>流动性子任务 <b>{{ taskStats.liquidity }}</b></span>
           </div>
           <div class="grid c3 entry-grid">
             <button v-for="entry in calcEntries" :key="entry.path" type="button" class="entry-card" @click="go(entry.path)">
-              <span class="entry-head">
-                <span class="entry-no">{{ entry.no }}</span>
+              <span class="entry-top">
                 <span class="entry-name">{{ entry.name }}</span>
+                <span class="entry-chev" aria-hidden="true">›</span>
               </span>
               <span class="entry-desc">{{ entry.desc }}</span>
-              <span class="entry-foot">
-                <span class="tag muted">{{ entry.meta }}</span>
-                <span class="entry-go">进入 →</span>
-              </span>
+              <span class="entry-meta">{{ entry.meta }}</span>
             </button>
           </div>
         </div>
@@ -189,7 +176,7 @@ async function load() {
               <tr v-for="task in taskStats.recent" :key="task.id" class="clickable" @click="go('/tasks/' + task.id)">
                 <td>{{ task.name }}</td>
                 <td>{{ task.baseDate }}</td>
-                <td>{{ task.version }}</td>
+                <td class="pg-code-sm">{{ task.version }}</td>
                 <td>{{ task.institution }}</td>
                 <td class="num">{{ task.archivedCount }}/{{ task.capitalCount }}</td>
                 <td class="num">{{ task.liquidityCount || "—" }}</td>
@@ -214,116 +201,73 @@ async function load() {
 </template>
 
 <style scoped>
+.dash-hero {
+  margin-bottom: 16px; padding: 19px 22px;
+  background: #fff; border: 1px solid #e8edf4; border-radius: 14px;
+}
+.dash-hero-id { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.dash-hero-label { font-size: 11.5px; color: var(--muted); }
+.dash-hero-code {
+  font-family: var(--pg-serif); font-size: 24px; font-weight: 400;
+  letter-spacing: .01em; line-height: 1.15; color: #14201b;
+}
+.dash-hero-state { font-size: 12.5px; color: var(--muted); }
+.dash-hero-facts {
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--pg-line);
+  font-size: 12.5px; color: #475569;
+}
+.dash-hero-facts span + span { padding-left: 18px; border-left: 1px solid var(--border); }
+.dash-hero-facts b { font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+
 #auditBody .dash-lead {
-  margin: 0 0 14px;
-  max-width: 900px;
+  margin: 0 0 12px;
+  max-width: 860px;
   font-size: 12.5px;
   color: var(--muted);
-  line-height: 1.75;
+  line-height: 1.7;
 }
-.entry-grid {
-  margin-top: 4px;
+.dash-facts {
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  padding: 10px 14px; margin-bottom: 14px;
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+  font-size: 12.5px; color: #475569;
 }
-.panel-body .notice {
-  margin-bottom: 14px;
-}
+.dash-facts span + span { padding-left: 18px; border-left: 1px solid var(--border); }
+.dash-facts b { font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.panel-body .notice { margin-bottom: 14px; }
+.entry-grid { margin-top: 4px; }
 .entry-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  padding: 14px 16px;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  display: flex; flex-direction: column; gap: 8px;
+  width: 100%; padding: 14px 16px;
+  text-align: left; font: inherit; color: inherit;
+  background: #fff; border: 1px solid var(--border); border-radius: 10px;
+  cursor: pointer; transition: border-color .12s, background .12s;
 }
-.entry-card:hover {
-  border-color: #9dc4b5;
-  box-shadow: var(--shadow);
-  transform: translateY(-1px);
-}
-.entry-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.entry-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.entry-card:hover { border-color: #bcd8cc; background: #f8fbf9; }
+.entry-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.entry-top { display: flex; align-items: baseline; gap: 10px; }
 .entry-no {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: #134e3a;
-  font-size: 11px;
-  font-weight: 700;
+  min-width: 14px;
+  font-family: var(--pg-serif); font-size: 15px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-.entry-name {
-  font-size: 13.5px;
-  font-weight: 650;
+.entry-name { font-size: 13.5px; font-weight: 650; }
+.entry-chev { margin-left: auto; font-size: 16px; line-height: 1; color: #94a3b8; }
+.entry-card:hover .entry-chev { color: var(--accent); }
+.entry-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.entry-meta { margin-top: auto; font-size: 11px; color: #94a3b8; }
+
+@media (max-width: 1100px) {
+  #auditBody .entry-grid.entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.entry-desc {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.6;
-}
-.entry-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-}
-.entry-go {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--accent);
-}
-.stat-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.stat-strip > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.stat-strip b {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -.02em;
-  line-height: 1.3;
-}
-.stat-strip span {
-  font-size: 11px;
-  color: var(--muted);
-}
-@media (max-width: 1000px) {
-  #auditBody .entry-grid.entry-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 720px) {
-  #auditBody .entry-grid.entry-grid,
-  .stat-strip {
-    grid-template-columns: 1fr;
+@media (max-width: 760px) {
+  #auditBody .entry-grid.entry-grid { grid-template-columns: 1fr; }
+  .dash-hero { padding: 16px; }
+  .dash-hero-code { font-size: 20px; }
+  .dash-hero-facts span + span, .dash-facts span + span {
+    padding-left: 0; border-left: 0;
   }
 }
 </style>

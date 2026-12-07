@@ -134,7 +134,7 @@ async function save(roles) {
 
       <div class="panel">
         <div class="panel-head">
-          <h3>{{ (data.roles.find((row) => row.id === selected) || {}).name || "角色" }} · 菜单权限</h3>
+          <h3>{{ (data.roles.find((row) => row.id === selected) || {}).name || "角色" }}菜单权限</h3>
           <span class="sub">这里控制的是「能否看到入口」，项目级数据权限仍由用户授权机构控制。</span>
         </div>
         <div class="panel-body">
