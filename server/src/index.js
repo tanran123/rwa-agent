@@ -1235,16 +1235,53 @@ router.get("/exposure-class", async (ctx) => {
   };
 });
 
+router.get("/params", async (ctx) => {
+  try {
+    const rows = await query("SELECT id, grp, name, value, unit, used_for AS usedFor FROM rule_param ORDER BY id");
+    ctx.body = rows;
+  } catch (err) {
+    if (err.code !== "ER_NO_SUCH_TABLE") throw err;
+    ctx.body = [];
+  }
+});
+
+router.post("/params", async (ctx) => {
+  ctx.body = await createParam(ctx.request.body || {});
+});
+
+router.put("/params/:id", async (ctx) => {
+  ctx.body = await updateParam(ctx.params.id, ctx.request.body || {});
+});
+
+router.delete("/params/:id", async (ctx) => {
+  await deleteParam(ctx.params.id);
+  ctx.body = { ok: true };
+});
+
+router.post("/params/batch-delete", async (ctx) => {
+  ctx.body = await deleteParams(ctx.request.body || {});
+});
+
+async function gradeRows() {
+  try {
+    return await query("SELECT id, label, priority AS pri, basis, weights_json, ids_json, param_id AS paramId FROM bank_grade_row ORDER BY priority");
+  } catch (err) {
+    if (err.code !== "ER_BAD_FIELD_ERROR") throw err;
+    return await query("SELECT id, label, priority AS pri, basis, weights_json, ids_json FROM bank_grade_row ORDER BY priority");
+  }
+}
+
 router.get("/weights", async (ctx) => {
   const [rules, grades, mo] = await Promise.all([
     query("SELECT id, class_name AS cls, cond_text AS cond, risk_weight AS rw, priority AS pri, bank_tier AS bank, basis FROM weight_rule ORDER BY class_name, priority DESC"),
-    query("SELECT id, label, priority AS pri, basis, weights_json, ids_json FROM bank_grade_row ORDER BY priority"),
+    gradeRows(),
     query("SELECT id, bucket, weights_json, note FROM mo_weight_row")
   ]);
   ctx.body = {
     rules,
     grades: grades.map((row) => ({
       ...row,
+      paramId: row.paramId ?? null,
       weights: json(row.weights_json),
       ids: json(row.ids_json)
     })),
