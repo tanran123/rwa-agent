@@ -1,6 +1,5 @@
 .env.qa*
 .venv-qa/
-.venv-qa
 node_modules/
 reports/*
 !reports/.gitkeep
@@ -9,13 +8,5 @@ playwright-report/
 .pytest_cache/
 __pycache__/
 *.pyc
-.sync/
-
-# 运行时与生成物（Phase 0 纳管时补充）
 .runtime/
-manager/data/backups/
-manager/data/quality-report.md
-plugin/*.tgz
-plugin/.store.lock
-.store.lock
 *.log

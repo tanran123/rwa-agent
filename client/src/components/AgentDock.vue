@@ -5,7 +5,6 @@ import { sendAgentChat } from "@/api/agent";
 import { AGENT_FORMS, AGENT_PAGES, apisFor } from "@/utils/agentCatalog";
 import { agentHtml } from "@/utils/agentText";
 import { readAgentForms, useAgentFormSlot } from "@/composables/useAgentForm";
-import { fetchExposureChat, fetchExposureClasses, proposeExposureTree, saveExposureChat, saveExposureTree } from "@/api/exposure";
 import { useContext } from "@/composables/useContext";
 
 const agentForms = useAgentFormSlot();
@@ -26,7 +25,7 @@ let moved = false;
 
 function loadPlace() {
   try {
-    const raw = localStorage.getItem("rwa.agentDock");
+    const raw = localStorage.getItem("kit.agentDock");
     const body = raw ? JSON.parse(raw) : null;
     if (body && Number.isFinite(body.x) && Number.isFinite(body.y)) return { x: body.x, y: body.y };
   } catch (err) {
@@ -92,7 +91,7 @@ function startDrag(event) {
     window.removeEventListener("pointerup", up);
     dragging.value = false;
     if (moved && place.value) {
-      try { localStorage.setItem("rwa.agentDock", JSON.stringify(place.value)); } catch (err) { /* 位置记不住就留在这一次 */ }
+      try { localStorage.setItem("kit.agentDock", JSON.stringify(place.value)); } catch (err) { /* 位置记不住就留在这一次 */ }
     }
   };
   window.addEventListener("pointermove", move);
@@ -107,22 +106,12 @@ function toggle() {
   open.value = !open.value;
 }
 
-const isTree = computed(() => !!route.meta.chart);
-const treeLabel = ref("");
-const drafts = ref({});
-const hydrated = {};
-const saveTimers = {};
-const chatKey = computed(() => (isTree.value ? "tree:" + scopeVersion.value + ":" + (route.params.name || "root") : route.path));
-const role = computed(() => (isTree.value
-  ? {
-    name: "决策树助手",
-    welcome: "可以说要改哪一条，也可以说要新增哪一类。改的话我先说明现在的意思。新增的话我按监管条款，从通用分类往外扩。"
-  }
-  : {
-    name: "风险暴露权重智能体",
-    role: "先做权重判断，再按名单做后续计算。",
-    welcome: "先给出信用风险底稿 .xlsx。权重判断按分类规则取权重和敞口。转换系数、缓释和汇总还没进名单时会停住，不会另编一套数。"
-  }));
+const chatKey = computed(() => route.path);
+const role = computed(() => ({
+  name: "框架助手",
+  role: "当前页填表，确认后再跑 ENABLED 里的计算步。",
+  welcome: "可以说改这一页的字段，或给出一个已有文件路径并要求计算。计算会先停住，等你确认。"
+}));
 const thread = computed(() => chats.value[chatKey.value] || [{ role: "bot", text: role.value.welcome, meta: role.value.name }]);
 const awaitingRun = computed(() => {
   const rows = thread.value;
@@ -130,103 +119,18 @@ const awaitingRun = computed(() => {
   return !!(last && last.offerRun);
 });
 
-watch(() => (isTree.value ? scopeVersion.value + "\n" + (route.params.name || "root") : ""), async () => {
-  if (!isTree.value) return;
-  const rows = (await fetchExposureClasses(scopeVersion.value)) || [];
-  const name = route.params.name || "";
-  const item = name ? rows.find((row) => row.name === name) : rows[0];
-  treeLabel.value = item ? item.label : "";
-}, { immediate: true });
-
 function welcomeThread() {
   return [{ role: "bot", text: role.value.welcome, meta: role.value.name }];
 }
 
-function chatName(key) {
-  const body = String(key || "");
-  if (!body.startsWith("tree:")) return "";
-  const rest = body.slice("tree:".length);
-  const cut = rest.indexOf(":");
-  const name = cut < 0 ? rest : rest.slice(cut + 1);
-  return !name || name === "root" ? "" : name;
-}
-
-watch(chatKey, async (key) => {
-  if (!String(key).startsWith("tree:")) {
-    if (!chats.value[key]) chats.value = { ...chats.value, [key]: welcomeThread() };
-    return;
-  }
-  if (hydrated[key]) return;
-  hydrated[key] = "loading";
-  try {
-    const data = await fetchExposureChat(chatName(key), scopeVersion.value);
-    const messages = (data.messages || []).filter((item) => item && item.text);
-    if (messages.length) {
-      chats.value = { ...chats.value, [key]: messages };
-      if (data.draft && data.draft.document) {
-        drafts.value = {
-          ...drafts.value,
-          [key]: { document: data.draft.document, stage: data.draft.stage === "save" ? "save" : "draft" }
-        };
-      }
-      hydrated[key] = "ready";
-      scroll();
-      return;
-    }
-  } catch (err) {
-    hydrated[key] = "";
-  }
-  if (!chats.value[key] || !chats.value[key].some((item) => item.role === "user")) {
-    chats.value = { ...chats.value, [key]: welcomeThread() };
-  }
-  hydrated[key] = "ready";
+watch(chatKey, (key) => {
+  if (!chats.value[key]) chats.value = { ...chats.value, [key]: welcomeThread() };
 }, { immediate: true });
-
-function scheduleSave() {
-  if (!isTree.value) return;
-  const key = chatKey.value;
-  if (hydrated[key] !== "ready") return;
-  const rows = chats.value[key] || [];
-  if (!rows.some((item) => item.role === "user")) return;
-  clearTimeout(saveTimers[key]);
-  const snapshot = rows.map((item) => ({ ...item }));
-  const draft = drafts.value[key];
-  const kept = draft && draft.document ? { stage: draft.stage, document: draft.document } : null;
-  saveTimers[key] = setTimeout(() => {
-    saveExposureChat(chatName(key), snapshot, kept, scopeVersion.value).catch(() => {});
-  }, 400);
-}
-
-watch(chats, scheduleSave, { deep: true });
-watch(drafts, scheduleSave, { deep: true });
-
-watch(treeLabel, () => {
-  if (!isTree.value) return;
-  const key = chatKey.value;
-  const rows = chats.value[key];
-  if (rows && rows.some((row) => row.role === "user")) return;
-  chats.value = {
-    ...chats.value,
-    [key]: [{ role: "bot", text: role.value.welcome, meta: role.value.name }]
-  };
-});
 
 function scroll() {
   nextTick(() => {
     if (box.value) box.value.scrollTop = box.value.scrollHeight;
   });
-}
-
-function plain(value) {
-  return String(value || "").trim().replace(/[。！!？?\s]/g, "");
-}
-
-function saidYes(value) {
-  return ["确认", "确认了", "就这样", "可以", "没问题", "好的", "对", "对的"].indexOf(plain(value)) >= 0;
-}
-
-function saidSave(value) {
-  return ["保存", "要保存", "需要保存", "保存吧"].indexOf(plain(value)) >= 0;
 }
 
 function quiet(rows) {
@@ -333,102 +237,28 @@ async function send(content, extra) {
   sending.value = true;
   scroll();
   try {
-    const draft = drafts.value[key];
-    const label = treeLabel.value || "当前页签";
-    if (isTree.value && draft && draft.stage === "draft" && saidYes(value)) {
-      drafts.value = { ...drafts.value, [key]: { document: draft.document, stage: "save" } };
-      next[next.length - 1] = {
-        role: "bot",
-        text: "要不要保存到「" + label + "」？",
-        meta: role.value.name,
-        offerSave: true
-      };
-      chats.value = { ...chats.value, [key]: next.slice() };
-      return;
-    }
-    if (isTree.value && draft && draft.stage === "save" && saidYes(value)) {
-      next[next.length - 1] = {
-        role: "bot",
-        text: "已经确认过了。要不要保存到「" + label + "」？",
-        meta: role.value.name,
-        offerSave: true
-      };
-      chats.value = { ...chats.value, [key]: next.slice() };
-      return;
-    }
-    if (isTree.value && draft && draft.stage === "draft" && saidSave(value)) {
-      next[next.length - 1] = {
-        role: "bot",
-        text: "先确认这次修改。确认之后再决定要不要保存。",
-        meta: role.value.name,
-        offerConfirm: true
-      };
-      chats.value = { ...chats.value, [key]: next.slice() };
-      return;
-    }
-    if (isTree.value && draft && draft.stage === "save" && saidSave(value)) {
-      next[next.length - 1] = { role: "bot", text: "正在保存", meta: role.value.name, pending: true };
-      chats.value = { ...chats.value, [key]: next.slice() };
-      const saved = await saveExposureTree({
-        action: "update",
-        name: route.params.name || "",
-        version: scopeVersion.value,
-        label: treeLabel.value,
-        document: draft.document,
-        messages: next.filter((row) => row.role === "user").map((row) => row.text)
-      });
-      const rest = { ...drafts.value };
-      delete rest[key];
-      drafts.value = rest;
-      next[next.length - 1] = {
-        role: "bot",
-        text: "已保存到「" + saved.label + "」。画布已更新。",
-        meta: role.value.name
-      };
-      chats.value = { ...chats.value, [key]: next.slice() };
-      const rev = String(Date.now());
-      router.push(saved.first
-        ? { path: "/tree", query: { rev } }
-        : { path: "/tree/" + saved.name, query: { rev } });
-      return;
-    }
     const payload = history.filter((item) => item.role === "user" || item.role === "bot").slice(-7).map((item) => ({
       role: item.role === "bot" ? "assistant" : "user",
       content: item.text
     })).concat([{ role: "user", content: value }]);
-    const data = isTree.value
-      ? await proposeExposureTree(route.params.name || "", payload, scopeVersion.value)
-      : await sendAgentChat(route.path, payload, undefined, threads.value[key], decision, catalogBody());
-    if (!isTree.value && data.threadId) {
+    const data = await sendAgentChat(route.path, payload, undefined, threads.value[key], decision, catalogBody());
+    if (data.threadId) {
       threads.value = { ...threads.value, [key]: data.threadId };
     }
-    const pages = data.pages || [];
     let reply = data.reply || "没有返回";
-    const action = data.action === "update" ? "draft" : data.action;
-    if (isTree.value && action === "draft" && data.document) {
-      drafts.value = { ...drafts.value, [key]: { document: data.document, stage: "draft" } };
-      next[next.length - 1] = { role: "bot", text: reply, meta: role.value.name, offerConfirm: true };
-    } else {
-      if (isTree.value) {
-        const rest = { ...drafts.value };
-        delete rest[key];
-        drafts.value = rest;
-      }
-      const steps = !isTree.value ? cleanSteps(data.actions) : [];
-      if (steps.length) {
-        const notes = await runActions(steps);
-        if (notes.length) reply = reply + "\n" + notes.join("\n");
-      }
-      next[next.length - 1] = {
-        role: "bot",
-        text: reply,
-        meta: role.value.name,
-        pages,
-        offerRun: !isTree.value && data.confirm === true
-      };
+    const steps = cleanSteps(data.actions);
+    if (steps.length) {
+      const notes = await runActions(steps);
+      if (notes.length) reply = reply + "\n" + notes.join("\n");
     }
+    next[next.length - 1] = {
+      role: "bot",
+      text: reply,
+      meta: role.value.name,
+      pages: data.pages || [],
+      offerRun: data.confirm === true
+    };
     chats.value = { ...chats.value, [key]: next.slice() };
-    if (pages[0]) router.push(pages[0].path);
   } catch (err) {
     const message = err.message || "智能体暂时没有连上。";
     next[next.length - 1] = { role: "bot", text: message, meta: role.value.name };
@@ -449,23 +279,20 @@ async function send(content, extra) {
   >
     <button type="button" class="agent-fab" :class="{ open }" :title="role.name" @pointerdown="startDrag" @click="toggle">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5 4.5 20.5 8.8 18.2A8 8 0 1 0 6 16.5z" /></svg>
-      {{ isTree ? "决策树助手" : "AI 助手" }}
+      AI 助手
     </button>
-    <aside v-show="open" class="agent-panel" :style="{ height: panelHeight }" aria-label="规则智能体">
+    <aside v-show="open" class="agent-panel" :style="{ height: panelHeight }" aria-label="框架助手">
       <div class="agent-head" @pointerdown="startDrag">
         <div class="agent-avatar">AI</div>
         <div>
           <strong>{{ role.name }}</strong>
-          <span v-if="isTree && treeLabel" class="agent-product">{{ treeLabel }}</span>
-          <span v-else-if="role.role">{{ role.role }}</span>
+          <span>{{ role.role }}</span>
         </div>
         <button type="button" class="agent-close" aria-label="关闭" @click="open = false">×</button>
       </div>
       <div class="agent-chips">
-        <button v-if="isTree" type="button" @click="send('我想改一条规则')">改一条规则</button>
-        <button v-if="isTree" type="button" @click="send('我想新增一类')">新增一类</button>
-        <button v-if="!isTree" type="button" @click="send('现在的计算做到哪一步')">计算做到哪一步</button>
-        <button v-if="!isTree" type="button" @click="send('权重判断之后还有哪些计算')">后续计算</button>
+        <button type="button" @click="send('现在的计算做到哪一步')">计算做到哪一步</button>
+        <button type="button" @click="send('把名称改成演示记录并保存')">改这一页并保存</button>
       </div>
       <div ref="box" class="agent-msgs">
         <div v-for="(item, index) in thread" :key="index" class="bubble" :class="item.role === 'user' ? 'user' : 'bot'">
@@ -473,17 +300,15 @@ async function send(content, extra) {
           <span v-if="item.pending" class="spin"></span>
           <span v-if="item.pending || item.role === 'user'">{{ item.text }}</span>
           <div v-else class="body" v-html="agentHtml(item.text)"></div>
-          <div v-if="item.offerConfirm || item.offerSave || item.offerRun || (item.pages && item.pages.length)" class="acts">
-            <button v-if="item.offerConfirm" type="button" class="primary" @click="send('确认')">确认</button>
+          <div v-if="item.offerRun || (item.pages && item.pages.length)" class="acts">
             <button v-if="item.offerRun" type="button" class="primary" @click="send('确认计算', { confirm: true })">确认</button>
             <button v-if="item.offerRun" type="button" @click="send('取消计算', { confirm: false })">取消</button>
-            <button v-if="item.offerSave" type="button" class="primary" @click="send('保存')">保存</button>
             <button v-for="page in item.pages || []" :key="page.path" type="button" class="primary" @click="router.push(page.path)">{{ page.label }}</button>
           </div>
         </div>
       </div>
       <form class="agent-input" @submit.prevent="send(text)">
-        <input v-model="text" :placeholder="awaitingRun ? '请先确认或取消这次计算' : (isTree ? '可以说要改哪一条，或要新增哪一类' : '给出底稿路径，或说要在这一页新建、修改')" :disabled="sending || awaitingRun" />
+        <input v-model="text" :placeholder="awaitingRun ? '请先确认或取消这次计算' : '可以说改这一页，或给出文件路径要求计算'" :disabled="sending || awaitingRun" />
         <button type="submit" :disabled="sending || awaitingRun">发送</button>
       </form>
     </aside>

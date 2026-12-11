@@ -15,7 +15,7 @@ from pathlib import Path
 from langgraph.checkpoint.memory import InMemorySaver
 
 from agent.core.paths import RUNTIME
-CALCULATION = ("rwa", "calculation")
+CALCULATION = ("app", "calculation")
 LATEST = "latest"
 
 _LOCK = threading.Lock()

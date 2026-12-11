@@ -121,7 +121,7 @@ async function toggle(row) {
 }
 
 async function reset(row) {
-  const yes = await askConfirm(`将「${row.name}」的密码重置为 ecl2026？`, {
+  const yes = await askConfirm(`将「${row.name}」的密码重置为 kit2026？`, {
     title: "重置密码",
     confirmText: "重置"
   });
@@ -129,7 +129,7 @@ async function reset(row) {
   saving.value = true;
   try {
     await resetUserPassword(row.id, { actor: me.value.name || me.value.username });
-    note.value = "密码已重置为 ecl2026";
+    note.value = "密码已重置为 kit2026";
   } catch (err) {
     note.value = err.message;
   } finally {
@@ -216,7 +216,7 @@ function toggleOrg(id, all) {
         <input v-model="form.phone" type="text" />
       </label>
       <label class="field">{{ form.creating ? "初始密码" : "新密码" }}
-        <input v-model="form.password" type="text" :placeholder="form.creating ? '留空则使用 ecl2026' : '留空则不修改'" />
+        <input v-model="form.password" type="text" :placeholder="form.creating ? '留空则使用 kit2026' : '留空则不修改'" />
       </label>
       <label class="field">状态
         <select v-model="form.status">

@@ -11,19 +11,8 @@ import { query } from "./db.js";
 
 export const MENUS = [
   { group: "总览", items: [{ id: "home", name: "总览" }] },
-  {
-    group: "规则配置",
-    items: [
-      { id: "versions", name: "监管规则版本" },
-      { id: "orgs", name: "机构" }
-    ]
-  },
-  {
-    group: "任务运行",
-    items: [
-      { id: "tasks", name: "任务工作台" }
-    ]
-  },
+  { group: "示例配置", items: [{ id: "sample", name: "示例记录" }] },
+  { group: "示例任务", items: [{ id: "tasks", name: "任务工作台" }] },
   {
     group: "系统管理",
     items: [
@@ -38,7 +27,7 @@ export const MENUS = [
 ];
 
 const ALL_MENU_IDS = MENUS.flatMap((group) => group.items.map((item) => item.id));
-const DEFAULT_PASSWORD = "ecl2026";
+const DEFAULT_PASSWORD = "kit2026";
 
 function pad(value) {
   return String(value).padStart(2, "0");

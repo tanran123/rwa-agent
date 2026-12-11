@@ -1,10 +1,3 @@
-/**
- * 隔离守卫自测：把"拒绝正式库 / 拒绝生产目录"固定成可回归的断言。
- *
- * 这些用例不联网、不连数据库，只对 probeStack 的产物结构做判定，
- * 因此可以在任何环境下稳定运行。
- */
-
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -17,7 +10,7 @@ function koaIdentity(overrides = {}) {
     reachable: true,
     status: 200,
     ok: true,
-    data: { app: "koa", db: "rwa_qa", readOnly: 0, host: "qa-host", ...overrides }
+    data: { app: "koa", db: "app_qa", readOnly: 0, host: "qa-host", ...overrides }
   };
 }
 
@@ -44,8 +37,22 @@ function probe({ koa = koaIdentity(), flask = flaskIdentity(), anyReachable = tr
 }
 
 test("守卫：合法 QA 身份通过", () => {
-  const details = assertStackIdentity(probe(), { requireWriteSafe: true });
-  assert.equal(details.koa.db, "rwa_qa");
+  const previous = process.env.QA_MYSQL_DATABASE;
+  process.env.QA_MYSQL_DATABASE = "app_qa";
+  try {
+    const details = assertStackIdentity(probe(), { requireWriteSafe: true });
+    assert.equal(details.koa.db, "app_qa");
+  } finally {
+    if (previous === undefined) delete process.env.QA_MYSQL_DATABASE;
+    else process.env.QA_MYSQL_DATABASE = previous;
+  }
+});
+
+test("守卫：Koa 连演示库 app 必须被拒绝", () => {
+  assert.throws(
+    () => assertStackIdentity(probe({ koa: koaIdentity({ db: "app" }) }), { requireWriteSafe: false }),
+    (error) => error instanceof IsolationError && /禁止的库/.test(error.message)
+  );
 });
 
 test("守卫：Koa 连正式库 rwa 必须被拒绝", () => {
@@ -88,13 +95,12 @@ test("守卫：Flask 运行目录不在 QA 根下时拒绝", () => {
 
 test("守卫：写路径要求库名与 QA_MYSQL_DATABASE 一致", () => {
   const previous = process.env.QA_MYSQL_DATABASE;
-  process.env.QA_MYSQL_DATABASE = "rwa_qa_other";
+  process.env.QA_MYSQL_DATABASE = "app_qa_other";
   try {
     assert.throws(
       () => assertStackIdentity(probe(), { requireWriteSafe: true }),
       (error) => error instanceof IsolationError && /不一致/.test(error.message)
     );
-    // 只读场景不要求一致
     assert.doesNotThrow(() => assertStackIdentity(probe(), { requireWriteSafe: false }));
   } finally {
     if (previous === undefined) delete process.env.QA_MYSQL_DATABASE;

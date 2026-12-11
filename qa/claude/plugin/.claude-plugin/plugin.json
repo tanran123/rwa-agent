@@ -1,9 +1,0 @@
-{
-  "name": "rwa-qa-agent",
-  "version": "0.1.0",
-  "description": "RWA independent QA role: 7 agents and 9 skills for autonomous testing with evidence and no business-code writes.",
-  "author": {
-    "name": "RWA QA"
-  },
-  "license": "LicenseRef-Proprietary"
-}

@@ -1,7 +1,7 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "rwa": "./agent/llm/graph.py:agent"
+    "app": "./agent/llm/graph.py:agent"
   },
   "env": "./.env"
 }

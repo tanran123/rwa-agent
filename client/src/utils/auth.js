@@ -1,6 +1,6 @@
 import { reactive } from "vue";
 
-const KEY = "rwa-auth-v1";
+const KEY = "app-auth-v1";
 
 function read() {
   try {

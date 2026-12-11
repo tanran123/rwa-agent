@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# 停止独立 QA 栈。只 kill 自己记录的 PID，绝不触碰 pm2。
 set -euo pipefail
 
 QA_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,7 +16,6 @@ for name in vite flask koa; do
   [[ -f "$file" ]] || continue
   pid="$(cat "$file")"
   if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-    # 先 TERM，等 5 秒仍未退出再 KILL。
     kill -TERM "$pid" 2>/dev/null || true
     for _ in $(seq 1 20); do
       kill -0 "$pid" 2>/dev/null || break

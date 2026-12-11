@@ -1,16 +1,11 @@
-"""One registry for calculation order and enablement.
-
-``ORDER`` in ``agent.steps`` is the regulatory order. This module is the
-only place that decides which of those steps may actually execute: a step must
-be listed in ``ENABLED`` *and* expose a working ``program.run``.
-"""
+"""Only ENABLED steps run. A step must have a working program.run before it is listed."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-ENABLED: tuple[str, ...] = ("weight",)
+ENABLED: tuple[str, ...] = ("example",)
 
 
 @dataclass(frozen=True)
@@ -32,7 +27,6 @@ class StepSpec:
 
 
 def steps() -> tuple[StepSpec, ...]:
-    """All steps in regulatory order, with their enablement resolved."""
     from agent.steps import ORDER
 
     return tuple(

@@ -14,7 +14,6 @@ export default defineConfig({
     port: Number(process.env.VITE_PORT) || 5173,
     fs: { allow: [".."] },
     proxy: {
-      // 默认仍指向本机 8780；QA 用 VITE_API_PROXY 起一套独立前端，不碰正式服务。
       "/api": process.env.VITE_API_PROXY || "http://127.0.0.1:8780"
     }
   }

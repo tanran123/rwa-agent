@@ -44,10 +44,9 @@ if __name__ == "__main__":
     import sys
 
     if len(sys.argv) < 2:
-        raise SystemExit("用法: python -m agent.core.pipeline.pipeline 工作簿.xlsx [结果.xlsx]")
+        raise SystemExit("用法: python -m agent.core.pipeline.pipeline 源文件 [结果文件]")
     done = run_pipeline(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
     if done.get("stopped"):
         raise SystemExit(done.get("stop_reason") or "计算停住了")
     print(done.get("annotated") or "")
-    print(done.get("trace_file") or "")
-    print("敞口", done.get("ead_yi"), "亿  风险加权资产", done.get("rwa_yi"), "亿")
+    print(done.get("result") or "")

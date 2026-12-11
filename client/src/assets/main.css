@@ -1,12 +1,6 @@
 @import "./css/base.css";
-@import "./css/exposure.css";
-@import "./css/calc.css";
-@import "./css/config.css";
-@import "./css/rule-config.css";
-@import "./css/audit-ui.css";
 @import "./css/agent.css";
 @import "./css/admin.css";
-@import "./css/product-group-wizard.css";
+@import "./css/audit-ui.css";
 @import "./css/page-ui.css";
 @import "./css/brand-deloitte.css";
-@import "./css/fields-deloitte.css";

@@ -14,10 +14,7 @@ const error = ref("");
 const busy = ref(false);
 
 const demo = [
-  { u: "admin", p: "admin123", n: "王静", r: "超级管理员" },
-  { u: "liuyang", p: "ecl2026", n: "刘洋", r: "验证主管" },
-  { u: "wangjing", p: "ecl2026", n: "李强", r: "验证经理" },
-  { u: "reviewer", p: "ecl2026", n: "外部评审", r: "只读 · 已停用" }
+  { u: "admin", p: "kit2026", n: "管理员", r: "超级管理员" }
 ];
 
 function fill(item) {
@@ -57,15 +54,15 @@ async function submit() {
     <section class="lg-brand">
       <div class="lg-brand-top">
         <span class="dl-wordmark lg-wordmark-light">Deloitte<span>.</span></span>
-        <span class="lg-brand-name">Bank Return 监管规则配置中心</span>
+        <span class="lg-brand-name">计量工作台框架</span>
       </div>
       <div class="lg-hero">
-        <div class="lg-kicker">德勤 · Bank Return</div>
-        <h1>监管规则、计量任务<br />与结果留痕，在一个工作台完成</h1>
-        <p>按司法管辖区维护规则版本，按季度组织主任务与子任务，计量向导把风险权重、EAD、RWA 和计算过程写回工作簿。系统管理统一维护账号、角色权限、操作日志与模型调用。</p>
+        <div class="lg-kicker">通用壳</div>
+        <h1>壳、权限、对话和一条示例计算</h1>
+        <p>这是计量工作台框架。领域规则和向导不在这里。登录后可以改示例记录、建一条任务，右下角对话能填当前页或确认一次示例计算。</p>
         <div class="lg-points">
-          <div><span>监管规则版本</span><em>资本充足率与流动性配置分开维护，版本信息一处录入、各配置页共用。</em></div>
-          <div><span>任务工作台</span><em>一个季度一个主任务，资本充足率与流动性子任务分别执行并归档。</em></div>
+          <div><span>页面壳</span><em>侧栏、登录、系统管理和右下角对话是留下的框架。领域页用示例记录代替。</em></div>
+          <div><span>确认计算</span><em>给出已有文件路径后，智能体先停住。确认后才跑 ENABLED 里的 example 步。</em></div>
           <div><span>权限与留痕</span><em>角色控制可见菜单，登录、配置变更和模型调用均留记录。</em></div>
         </div>
       </div>
@@ -81,7 +78,7 @@ async function submit() {
           <span class="dl-wordmark lg-wordmark-sm">Deloitte<span>.</span></span>
           <div>
             <h2>登录工作台</h2>
-            <p>使用平台账号进入监管规则配置与计量任务</p>
+            <p>使用平台账号进入框架预览</p>
           </div>
         </div>
         <form class="lg-form" @submit.prevent="submit">

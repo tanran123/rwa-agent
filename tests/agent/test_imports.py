@@ -1,12 +1,10 @@
 def test_agent_modules_import() -> None:
     import agent.core.pipeline.pipeline  # noqa: F401
     import agent.llm.graph  # noqa: F401
-    import agent.core.hqla  # noqa: F401
     import agent.tools  # noqa: F401
-    import agent.tree.edit  # noqa: F401
     from agent.storage import CALCULATION, LATEST, checkpointer, store
 
-    assert CALCULATION == ("rwa", "calculation")
+    assert CALCULATION == ("app", "calculation")
     assert LATEST == "latest"
     assert checkpointer is not None
     assert store is not None

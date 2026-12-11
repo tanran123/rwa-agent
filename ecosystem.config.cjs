@@ -1,7 +1,7 @@
 const path = require("path");
 
 const root = __dirname;
-const node = process.env.RWA_NODE || process.execPath;
+const node = process.env.APP_NODE || process.env.RWA_NODE || process.execPath;
 
 function keep(app) {
   return Object.assign({
@@ -15,15 +15,15 @@ function keep(app) {
 module.exports = {
   apps: [
     keep({
-      name: "rwa-agent",
+      name: "app-agent",
       cwd: root,
       script: "app.py",
       interpreter: path.join(root, ".venv/bin/python"),
       interpreter_args: "-u",
-      env: { RWA_PORT: "8766" }
+      env: { APP_PORT: "8766" }
     }),
     keep({
-      name: "rwa-api",
+      name: "app-api",
       cwd: path.join(root, "server"),
       script: "src/index.js",
       interpreter: node,

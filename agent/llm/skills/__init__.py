@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 
-DIALOGUE = ["calculation-order", "page-actions"]
+DIALOGUE = ["calculation-order", "page-actions", "local-rules"]
 SKILLS_DIR = Path(__file__).resolve().parent
 
 

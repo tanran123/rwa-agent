@@ -1,11 +1,10 @@
-"""Guard the core/llm boundary introduced by the 2026-11 refactor."""
+"""Guard the core/llm boundary."""
 
-import importlib
 from pathlib import Path
 
 AGENT = Path(__file__).resolve().parents[2] / "agent"
-_FORBIDDEN_IMPORTS = ("agent.llm", "agent.runtime.model", "agent.llm.prompts.layout")
-_FORBIDDEN_CALLS = ("skill_body(", "chat_model(", "suggest_complete_map(")
+_FORBIDDEN_IMPORTS = ("agent.llm",)
+_FORBIDDEN_CALLS = ("skill_body(", "chat_model(")
 
 
 def _offenders() -> list[str]:
@@ -33,10 +32,3 @@ def test_only_the_client_builds_a_chat_model() -> None:
         if "ChatOpenAI(" in path.read_text(encoding="utf-8"):
             offenders.append(str(path.relative_to(AGENT)))
     assert offenders == []
-
-
-def test_capabilities_are_registered_deepagents_graphs() -> None:
-    module = importlib.import_module("agent.llm.agents.capability")
-    found = module.capability("cap-layering-check", "measure-product")
-    assert found.name == "cap-layering-check"
-    assert module.capability("cap-layering-check", "measure-product") is found

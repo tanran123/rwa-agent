@@ -3,24 +3,33 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 
-const envFile = join(dirname(fileURLToPath(import.meta.url)), "..", ".env");
-if (existsSync(envFile)) {
-  readFileSync(envFile, "utf8").split("\n").forEach((line) => {
+const here = dirname(fileURLToPath(import.meta.url));
+const envFiles = [
+  join(here, "..", "..", ".env"),
+  join(here, "..", ".env")
+];
+
+function loadEnv(file) {
+  if (!existsSync(file)) return;
+  readFileSync(file, "utf8").split("\n").forEach((line) => {
     const text = line.trim();
     if (!text || text.startsWith("#")) return;
     const eq = text.indexOf("=");
     if (eq < 0) return;
     const key = text.slice(0, eq).trim();
-    if (process.env[key] == null || process.env[key] === "") process.env[key] = text.slice(eq + 1).trim();
+    if (!key || Object.prototype.hasOwnProperty.call(process.env, key)) return;
+    process.env[key] = text.slice(eq + 1).trim();
   });
 }
+
+envFiles.forEach(loadEnv);
 
 export const pool = mysql.createPool({
   host: process.env.MYSQL_HOST || "127.0.0.1",
   port: Number(process.env.MYSQL_PORT || 3306),
   user: process.env.MYSQL_USER || "root",
   password: process.env.MYSQL_PASSWORD || "",
-  database: process.env.MYSQL_DATABASE || "rwa",
+  database: process.env.MYSQL_DATABASE || "app",
   charset: "utf8mb4",
   waitForConnections: true,
   connectionLimit: 16,

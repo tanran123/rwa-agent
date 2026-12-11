@@ -1,1 +1,3 @@
-"""调用微信知识库。本地规则包在同级 local/。"""
+from .weknora import api_key, base_url, configured
+
+__all__ = ["api_key", "base_url", "configured"]

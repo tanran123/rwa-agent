@@ -1,5 +1,3 @@
-"""One directory per calculation step, in regulatory order."""
+from agent.steps import example
 
-from . import ccf, crm, rwa, weight
-
-ORDER = (weight, ccf, crm, rwa)
+ORDER = (example,)
